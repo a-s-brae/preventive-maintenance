@@ -31,6 +31,10 @@ export const dateOnly = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date")
   .transform((s) => new Date(`${s}T12:00:00Z`));
 
+/** A date-only input for something already done: not after today. Allows a
+ *  day's slack, as "today" in the browser's time zone can be tomorrow in UTC. */
+export const pastDate = dateOnly.refine((d) => d.getTime() <= Date.now() + 36 * 3_600_000, "That date is in the future");
+
 export function toDateInput(d: Date | null | undefined): string {
   return (d ?? new Date()).toISOString().slice(0, 10);
 }
@@ -136,7 +140,7 @@ export const rejectSchema = z.object({
 export const downSchema = z.object({ reason: optText });
 
 export const completeSchema = z.object({
-  performedAt: dateOnly,
+  performedAt: pastDate,
   meterReading: optMeter,
   notes: optText,
   assetUp: z.preprocess((v) => v === "on", z.boolean()),
@@ -167,7 +171,7 @@ export const laborSchema = z
   .object({
     hours: z.preprocess(blankToUndef, z.coerce.number().int().min(0).max(24).optional()),
     minutes: z.preprocess(blankToUndef, z.coerce.number().int().min(0).max(59).optional()),
-    date: dateOnly,
+    date: pastDate,
     note: optText,
   })
   .refine((l) => (l.hours ?? 0) * 60 + (l.minutes ?? 0) > 0, { message: "Enter the time spent", path: ["minutes"] })

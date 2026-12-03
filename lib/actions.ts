@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { Prisma, Role } from "@prisma/client";
-import { requirePermission, requireUser } from "@/auth";
+import { endOtherSessions, requirePermission, requireUser } from "@/auth";
 import { db } from "@/lib/db";
 import { isAllowedEmail } from "@/lib/email-domains";
 import { hashPassword, verifyPassword } from "@/lib/passwords";
@@ -279,11 +279,15 @@ export async function setWorkOrderStatus(workOrderId: string, status: "OPEN" | "
   // The type above isn't checked at runtime and actions can be called with any
   // arguments; completing goes through completeWorkOrder, which frees the PM slot.
   if (!["OPEN", "IN_PROGRESS", "ON_HOLD"].includes(status)) return;
-  const wo = await db.workOrder.findUniqueOrThrow({ where: { id: workOrderId } });
-  if (wo.status === "COMPLETE") return;
-  await db.workOrder.update({
-    where: { id: workOrderId },
-    data: { status, startedAt: status === "IN_PROGRESS" ? (wo.startedAt ?? new Date()) : wo.startedAt },
+  await db.$transaction(async (tx) => {
+    // Lock the row so a completion happening at the same moment can't be undone.
+    await tx.$queryRaw`SELECT id FROM "WorkOrder" WHERE id = ${workOrderId} FOR UPDATE`;
+    const wo = await tx.workOrder.findUniqueOrThrow({ where: { id: workOrderId } });
+    if (wo.status === "COMPLETE") return;
+    await tx.workOrder.update({
+      where: { id: workOrderId },
+      data: { status, startedAt: status === "IN_PROGRESS" ? (wo.startedAt ?? new Date()) : wo.startedAt },
+    });
   });
   revalidatePath("/", "layout");
 }
@@ -693,6 +697,7 @@ export async function removePartUsage(usageId: string) {
 export async function startTimer(workOrderId: string) {
   const user = await requirePermission("work");
   await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "WorkOrder" WHERE id = ${workOrderId} FOR UPDATE`;
     const wo = await tx.workOrder.findUniqueOrThrow({ where: { id: workOrderId } });
     if (wo.status === "COMPLETE") return;
     await tx.laborEntry.createMany({
@@ -742,9 +747,12 @@ export async function deleteLabor(entryId: string) {
   const user = await requirePermission("work");
   const entry = await db.laborEntry.findUniqueOrThrow({ where: { id: entryId } });
   if (entry.userId !== user.id && !can(user.role, "manage")) return;
-  const wo = await db.workOrder.findUniqueOrThrow({ where: { id: entry.workOrderId } });
-  if (wo.status === "COMPLETE" && !can(user.role, "manage")) return;
-  await db.laborEntry.delete({ where: { id: entryId } });
+  await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "WorkOrder" WHERE id = ${entry.workOrderId} FOR UPDATE`;
+    const wo = await tx.workOrder.findUniqueOrThrow({ where: { id: entry.workOrderId } });
+    if (wo.status === "COMPLETE" && !can(user.role, "manage")) return;
+    await tx.laborEntry.delete({ where: { id: entryId } });
+  });
   revalidatePath("/", "layout");
 }
 
@@ -822,6 +830,7 @@ export async function setPersonPassword(userId: string, _prev: FormState, fd: Fo
   const hash = await hashPassword(password);
   await db.password.upsert({ where: { userId }, create: { userId, hash }, update: { hash } });
   if (userId !== me.id) await db.session.deleteMany({ where: { userId } });
+  else await endOtherSessions(me.id);
   // A new password also lifts any wait from wrong guesses.
   const person = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
   await db.signInFailure.deleteMany({ where: { key: emailKey(person.email) } });
@@ -842,6 +851,7 @@ export async function changeMyPassword(_prev: FormState, fd: FormData): Promise<
   if (password !== String(fd.get("confirm") ?? "")) return { error: "The two new passwords don't match." };
   const hash = await hashPassword(password);
   await db.password.upsert({ where: { userId: me.id }, create: { userId: me.id, hash }, update: { hash } });
+  await endOtherSessions(me.id);
   redirect("/account?changed=1");
 }
 

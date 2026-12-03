@@ -91,11 +91,17 @@ export async function signInWithPassword(rawEmail: string, password: string): Pr
   // Too many wrong passwords lately, for this email or from this address: wait.
   const keys = { email: emailKey(email), ip: ipKey(clientIp(await headers())) };
   const since = new Date(Date.now() - WINDOW_MINUTES * 60_000);
-  const [emailMisses, ipMisses] = await Promise.all([
+  // Record this attempt before checking it, then count: attempts sent all at
+  // once each see the ones before them, so no more than the limit get checked.
+  // (Counting first and recording after let a burst of guesses all through.)
+  const attempt = await db.signInFailure.create({ data: { key: keys.ip } });
+  await db.signInFailure.create({ data: { key: keys.email } });
+  const [emailTries, ipTries] = await Promise.all([
     db.signInFailure.count({ where: { key: keys.email, createdAt: { gte: since } } }),
     db.signInFailure.count({ where: { key: keys.ip, createdAt: { gte: since } } }),
   ]);
-  if (isLimited({ email: emailMisses, ip: ipMisses })) return { error: "locked" };
+  // The counts include this attempt; the limit is on earlier misses.
+  if (isLimited({ email: emailTries - 1, ip: ipTries - 1 })) return { error: "locked" };
   const user = await db.user.findUnique({ where: { email }, select: { id: true, active: true, password: { select: { hash: true } } } });
   const team = teamPassword();
   const ok = user?.password
@@ -104,20 +110,27 @@ export async function signInWithPassword(rawEmail: string, password: string): Pr
       ? passwordMatches(password, team)
       : await verifyAgainstDecoy(password);
   if (!user || !ok) {
-    await db.signInFailure.createMany({ data: [{ key: keys.email }, { key: keys.ip }] });
-    // Clear out misses old enough not to count any more.
+    // The attempt recorded above stays as a miss. Clear out misses old enough not to count any more.
     await db.signInFailure.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 86_400_000) } } });
     // A pause makes guessing slow. Same answer whether or not the account exists.
     await new Promise((r) => setTimeout(r, 750));
     return { error: "password" };
   }
   if (!user.active) return { error: "deactivated" };
-  await db.signInFailure.deleteMany({ where: { key: keys.email } });
+  // Right password: this wasn't a miss, and earlier misses on this email stop counting.
+  await db.signInFailure.deleteMany({ where: { OR: [{ key: keys.email }, { id: attempt.id }] } });
   const sessionToken = randomBytes(32).toString("base64url");
   const expires = new Date(Date.now() + SESSION_DAYS * 86_400_000);
   await db.session.create({ data: { sessionToken, userId: user.id, expires } });
   (await cookies()).set(SESSION_COOKIE, sessionToken, { httpOnly: true, sameSite: "lax", path: "/", secure: secureCookies, expires });
   return { ok: true };
+}
+
+/** Sign this person out everywhere except the browser making this request.
+ *  Used after a password change, so anyone using the old one is cut off. */
+export async function endOtherSessions(userId: string) {
+  const current = (await cookies()).get(SESSION_COOKIE)?.value;
+  await db.session.deleteMany({ where: { userId, ...(current && { NOT: { sessionToken: current } }) } });
 }
 
 /** The signed-in person, or null. Route handlers use this; pages and actions use requireUser. */

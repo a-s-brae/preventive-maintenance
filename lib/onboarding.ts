@@ -65,7 +65,7 @@ export function setupSteps(c: SetupCounts): SetupStep[] {
     {
       key: "team",
       title: "Bring in your team",
-      text: "Ask them to sign in with their work email, then make them Technicians on the People page.",
+      text: "Add each person on the People page with a role and a starting password, then give them that password to sign in.",
       href: "/people",
       action: "Open People",
       done: c.staff > 1,

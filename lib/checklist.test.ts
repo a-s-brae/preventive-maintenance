@@ -55,6 +55,11 @@ describe("resultsFromForm", () => {
     expect(results.map((r) => r.value)).toEqual([false, null, null, null]);
   });
 
+  it("needs an answer for every pass/fail check", () => {
+    expect(resultsFromForm(items, form({ "check-0": "on" })).error).toMatch(/No leaks/);
+    expect(resultsFromForm(items, form({ "check-1": "NA" })).error).toBeUndefined();
+  });
+
   it("rejects a non-number reading", () => {
     expect(resultsFromForm(items, form({ "check-2": "abc" })).error).toMatch(/Tank pressure/);
   });

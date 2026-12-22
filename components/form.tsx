@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, startTransition, use, useActionState } from "react";
+import { createContext, startTransition, use, useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/lib/forms";
 
@@ -13,6 +13,11 @@ const PendingContext = createContext(false);
  *  after every submit, which would wipe the form on a validation error.) */
 export function ActionForm({ action, className, children }: { action: Action; className?: string; children: React.ReactNode }) {
   const [state, dispatch, pending] = useActionState(action, undefined);
+  const errorBox = useRef<HTMLDivElement>(null);
+  // The error is above the fields and the button below them: on a long form it would be off screen.
+  useEffect(() => {
+    if (state?.error) errorBox.current?.scrollIntoView({ block: "nearest" });
+  }, [state]);
   return (
     <form
       className={className}
@@ -23,7 +28,11 @@ export function ActionForm({ action, className, children }: { action: Action; cl
       }}
     >
       <PendingContext value={pending}>
-        <FormError error={state?.error} />
+        {state?.error && (
+          <div ref={errorBox} className="col-span-full w-full scroll-my-20">
+            <FormError error={state.error} />
+          </div>
+        )}
         {children}
       </PendingContext>
     </form>
@@ -52,7 +61,7 @@ export function SubmitButton({ children, className = "btn-primary" }: { children
 
 export function FormError({ error }: { error?: string }) {
   if (!error) return null;
-  return <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{error}</p>;
+  return <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{error}</p>;
 }
 
 /** A button that asks for confirmation before running a server action. */

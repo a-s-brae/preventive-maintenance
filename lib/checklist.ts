@@ -122,6 +122,11 @@ export function resultsFromForm(items: ChecklistItem[], fd: FormData): { results
     const note = String(fd.get(`note-${i}`) ?? "").trim().slice(0, NOTE_MAX);
     results.push({ ...item, value: answer.value, ...(note && { note }) });
   }
+  // A blank inspection must not pass for a done one; N/A is there for checks that don't apply.
+  const missing = results.filter((r) => r.type === "PASS_FAIL" && r.value == null);
+  if (missing.length > 0) {
+    return { results, error: `Answer Pass, Fail or N/A for ${missing.map((r) => `"${r.label}"`).join(", ")}` };
+  }
   return { results };
 }
 

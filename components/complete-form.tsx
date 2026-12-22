@@ -192,28 +192,28 @@ function ChecklistRow({
 
   return (
     <li className="px-4 py-2.5 text-sm">
-      <div className="flex items-center justify-between gap-3">
+      <div className={`flex justify-between gap-3 ${item.type === "PASS_FAIL" ? "flex-wrap items-center sm:flex-nowrap" : "items-center"}`}>
         {item.type === "CHECK" && (
-          <label className="flex min-w-0 flex-1 items-start gap-2">
+          <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3 sm:min-h-0 sm:gap-2">
             <input
               type="checkbox"
               name={name}
               checked={raw === "on"}
               onChange={(e) => change({ raw: e.target.checked ? "on" : "" }, false)}
-              className="mt-0.5 size-4"
+              className="size-5 shrink-0 sm:size-4"
             />
             {item.label}
           </label>
         )}
         {item.type === "PASS_FAIL" && (
           <>
-            <span className="min-w-0 flex-1">{item.label}</span>
-            <span className="flex shrink-0 gap-1" role="radiogroup" aria-label={item.label}>
+            <span className="w-full min-w-0 sm:w-auto sm:flex-1">{item.label}</span>
+            <span className="flex shrink-0 gap-2" role="radiogroup" aria-label={item.label}>
               {(["PASS", "FAIL", "NA"] as const).map((v) => (
-                <label key={v} className="cursor-pointer">
-                  <input type="radio" name={name} value={v} checked={raw === v} onChange={() => change({ raw: v }, false)} className="peer sr-only" />
+                <label key={v} className="relative cursor-pointer">
+                  <input type="radio" name={name} value={v} required checked={raw === v} onChange={() => change({ raw: v }, false)} className="peer sr-only" />
                   <span
-                    className={`inline-block rounded-lg px-3 py-1 text-xs font-medium ring-1 ring-neutral-300 ring-inset peer-focus-visible:ring-2 peer-focus-visible:ring-accent-500 ${
+                    className={`inline-flex min-h-11 min-w-14 items-center justify-center rounded-lg px-3 text-sm font-medium sm:min-h-8 sm:min-w-0 sm:text-xs ring-1 ring-neutral-300 ring-inset peer-focus-visible:ring-2 peer-focus-visible:ring-accent-500 ${
                       v === "PASS"
                         ? "peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:ring-emerald-600"
                         : v === "FAIL"
@@ -257,7 +257,7 @@ function ChecklistRow({
           </label>
         )}
         {!showNote && (
-          <button type="button" onClick={() => setShowNote(true)} className="shrink-0 text-xs text-accent-700 hover:underline">
+          <button type="button" onClick={() => setShowNote(true)} className="min-h-11 shrink-0 px-1 text-xs text-accent-700 hover:underline sm:min-h-8">
             + Note
           </button>
         )}

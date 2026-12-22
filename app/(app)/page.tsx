@@ -371,7 +371,7 @@ async function RequesterHome({ userId, notice, guide }: { userId: string; notice
     <>
       <TabTitle>Home</TabTitle>
       {notice}
-      <div className="mb-6 rounded-2xl bg-pastel-lavender p-6 text-center sm:p-8">
+      <div className="mb-6 rounded-2xl bg-pastel-grey p-6 text-center sm:p-8">
         <h1 className="text-lg font-semibold">Something wrong with equipment?</h1>
         <p className="mt-1 text-sm text-neutral-600">Tell maintenance — it takes a minute.</p>
         <Link href="/requests/new" className="btn-primary mt-4 px-5 py-2.5" data-tour="report-big">

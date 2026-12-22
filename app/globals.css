@@ -1,27 +1,28 @@
 @import "tailwindcss";
 
-/* Design tokens: a white app with soft grey cards, near-black ink, pastel tiles
-   and a periwinkle accent. */
+/* Design tokens: a white app with soft grey cards and near-black ink, in A.S.
+   colours: deep teal to act on, the logo's blue and grey as soft tiles. */
 @theme {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "IBM Plex Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --color-ink: #1c1c1c;
   --color-surface: #f7f9fb; /* cards */
-  --color-pastel-blue: #e6f1fd;
-  --color-pastel-lavender: #edeefc;
+  --color-brand: #1d5a6d;
+  --color-pastel-blue: #e3eef4;
+  --color-pastel-grey: #eceff1;
   /* Darker than Tailwind's #737373 so small grey text stays 4.5:1 on the cards. */
   --color-neutral-500: #6b6b6b;
 
-  --color-accent-50: #f2f3fe;
-  --color-accent-100: #e5e7fd;
-  --color-accent-200: #cfd3fb;
-  --color-accent-300: #aab2f8;
-  --color-accent-400: #8a93f1;
-  --color-accent-500: #6a74e8;
-  --color-accent-600: #5a62d6;
-  --color-accent-700: #474fc0;
-  --color-accent-800: #3a409c;
-  --color-accent-900: #30357c;
+  --color-accent-50: #f0f6f9;
+  --color-accent-100: #dfecf2;
+  --color-accent-200: #c3dae5;
+  --color-accent-300: #9cc1d2;
+  --color-accent-400: #67a2c0;
+  --color-accent-500: #3d87a3;
+  --color-accent-600: #2e768b;
+  --color-accent-700: #1d5a6d;
+  --color-accent-800: #174a5a;
+  --color-accent-900: #10414f;
 
   /* Stronger than the built-in curves: quick to start, soft to land. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -32,9 +33,9 @@
    validated as a set on the card surface (contrast, colour-blind separation):
    change them only together. Status colours mean good/bad, never a series. */
 @theme static {
-  --color-chart-1: #6a74e8;
-  --color-chart-2: #18a37c;
-  --color-chart-3: #d4713a;
+  --color-chart-1: #2580a6;
+  --color-chart-2: #d4713a;
+  --color-chart-3: #18a37c;
   --color-chart-grid: #e6e8ec;
 
   --color-status-good: #0ca30c;
@@ -52,7 +53,7 @@
 @layer base {
   input[type="checkbox"],
   input[type="radio"] {
-    accent-color: var(--color-ink);
+    accent-color: var(--color-brand);
   }
 }
 
@@ -64,8 +65,8 @@
       max-md:text-base pointer-coarse:text-base;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-ink px-3.5 py-2 text-sm font-medium text-white
-      hover:bg-neutral-700 disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-sm font-medium text-white
+      hover:bg-accent-800 disabled:opacity-60;
   }
   .btn-secondary {
     @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-ink
@@ -101,7 +102,7 @@
     @apply inline-flex items-center rounded-lg bg-neutral-100 px-3 py-1 text-sm whitespace-nowrap text-neutral-700 hover:bg-neutral-200;
   }
   .chip[aria-pressed="true"] {
-    @apply bg-ink text-white hover:bg-neutral-700;
+    @apply bg-brand text-white hover:bg-accent-800;
   }
   .table {
     @apply w-full text-left text-sm;

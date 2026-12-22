@@ -126,7 +126,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
               return (
                 <div key={dayKey(d)} className="min-h-28 border-r border-b border-neutral-200/60 p-1">
                   <div className={`mb-1 text-right text-xs ${isToday ? "font-semibold text-ink" : "text-neutral-500"}`}>
-                    {isToday ? <span className="rounded-full bg-ink px-1.5 py-0.5 text-white">{d.getUTCDate()}</span> : d.getUTCDate()}
+                    {isToday ? <span className="rounded-full bg-brand px-1.5 py-0.5 text-white">{d.getUTCDate()}</span> : d.getUTCDate()}
                   </div>
                   <div className="space-y-1">
                     {items.slice(0, MAX_PER_DAY).map((it) => (

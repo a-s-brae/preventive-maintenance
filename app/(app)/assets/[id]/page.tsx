@@ -321,7 +321,7 @@ function DowntimeTab({ downtimes, now }: { downtimes: DowntimeRow[]; now: Date }
     <div className="space-y-6">
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
         {[7, 30, 90].map((days, i) => (
-          <div key={days} className={`rounded-2xl p-3 sm:p-5 ${i % 2 ? "bg-pastel-blue" : "bg-pastel-lavender"}`}>
+          <div key={days} className={`rounded-2xl p-3 sm:p-5 ${i % 2 ? "bg-pastel-blue" : "bg-pastel-grey"}`}>
             <div className="text-xs text-ink sm:text-sm">Last {days} days</div>
             <div className="mt-1 text-lg font-semibold sm:text-2xl">{formatDuration(since(days))}</div>
             <div className="text-xs text-neutral-600">

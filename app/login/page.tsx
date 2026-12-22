@@ -6,6 +6,7 @@ import { LoginForm, PasswordForm, type LoginState } from "@/components/login-for
 import { db } from "@/lib/db";
 import { emailConfigured } from "@/lib/mailer";
 import { safeNext } from "@/lib/sign-in";
+import { Logo, LOGO_A } from "@/components/logo";
 import { ORG_NAME } from "../print/print-parts";
 import { TabTitle } from "@/components/ui";
 
@@ -91,12 +92,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   );
 }
 
-function Mark({ className = "" }: { className?: string }) {
+function Mark({ white = false, className = "" }: { white?: boolean; className?: string }) {
   return (
-    <div className={`flex items-center gap-2 text-sm font-semibold text-ink ${className}`}>
-      <span className="flex size-7 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-white" aria-hidden="true">
-        PM
-      </span>
+    <div className={`flex items-center gap-3 text-sm font-semibold ${white ? "text-white" : "text-ink"} ${className}`}>
+      <Logo white={white} className="h-6" />
       PM System
     </div>
   );
@@ -111,25 +110,29 @@ const POINTS: [IconName, string, string][] = [
 /** What the system is, beside the form on wide screens. */
 function BrandPanel() {
   return (
-    <aside className="hidden flex-col justify-between bg-pastel-lavender p-10 lg:flex xl:p-14">
-      <Mark />
+    <aside className="relative isolate hidden flex-col justify-between overflow-hidden bg-brand p-10 text-white lg:flex xl:p-14">
+      {/* The logo's "a", large and cropped by the panel. */}
+      <svg viewBox="0 0 193 140.3" className="absolute -right-28 -bottom-36 -z-10 w-[30rem] max-w-none text-white/10" aria-hidden="true">
+        <path d={LOGO_A} fill="currentColor" />
+      </svg>
+      <Mark white />
       <div className="max-w-md">
-        <h2 className="text-3xl leading-tight font-semibold text-ink">Maintenance that runs on time.</h2>
+        <h2 className="text-4xl leading-tight font-semibold text-balance">Maintenance that runs on time.</h2>
         <ul className="mt-8 space-y-5">
           {POINTS.map(([icon, title, text]) => (
             <li key={title} className="flex gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-ink">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/10">
                 <Icon name={icon} className="size-4" />
               </span>
               <div>
-                <div className="text-sm font-medium text-ink">{title}</div>
-                <p className="text-sm text-neutral-600">{text}</p>
+                <div className="text-sm font-medium">{title}</div>
+                <p className="text-sm text-white/80">{text}</p>
               </div>
             </li>
           ))}
         </ul>
       </div>
-      <p className="text-xs text-neutral-500">{ORG_NAME} · maintenance</p>
+      <p className="text-xs text-white/80">{ORG_NAME} · maintenance</p>
     </aside>
   );
 }

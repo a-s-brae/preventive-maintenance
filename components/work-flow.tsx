@@ -54,7 +54,7 @@ export function Steps({ steps }: { steps: Step[] }) {
 
 function Node({ icon, title, text, strong = false }: { icon: IconName; title: string; text: string; strong?: boolean }) {
   return (
-    <div className={`flex items-start gap-2.5 rounded-xl px-3 py-2.5 ${strong ? "bg-ink text-white" : "bg-white ring-1 ring-neutral-200"}`}>
+    <div className={`flex items-start gap-2.5 rounded-xl px-3 py-2.5 ${strong ? "bg-brand text-white" : "bg-white ring-1 ring-neutral-200"}`}>
       <Icon name={icon} className={`mt-0.5 size-4 ${strong ? "text-white" : "text-ink"}`} />
       <div className="min-w-0">
         <div className="text-sm font-medium">{title}</div>

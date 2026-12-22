@@ -223,13 +223,13 @@ export function Card({
   );
 }
 
-/** A headline number on a pastel tile (the tiles alternate lavender and blue). */
+/** A headline number on a pastel tile (the tiles alternate grey and blue). */
 export function StatTile({
   label,
   value,
   detail,
   href,
-  tone = "lavender",
+  tone = "grey",
   alert = false,
   help,
 }: {
@@ -237,7 +237,7 @@ export function StatTile({
   value: React.ReactNode;
   detail?: React.ReactNode;
   href?: string;
-  tone?: "lavender" | "blue";
+  tone?: "grey" | "blue";
   /** Marks a number that needs action (e.g. overdue work) with a red dot. */
   alert?: boolean;
   help?: string;
@@ -254,7 +254,7 @@ export function StatTile({
       </div>
     </>
   );
-  const cls = `block rounded-2xl p-5 sm:p-6 ${tone === "lavender" ? "bg-pastel-lavender" : "bg-pastel-blue"}`;
+  const cls = `block rounded-2xl p-5 sm:p-6 ${tone === "grey" ? "bg-pastel-grey" : "bg-pastel-blue"}`;
   return href ? (
     <Link href={href} title={help} className={`${cls} transition hover:brightness-[0.98] hover:ring-1 hover:ring-neutral-300/60`}>
       {body}

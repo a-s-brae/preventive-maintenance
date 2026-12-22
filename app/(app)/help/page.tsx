@@ -364,7 +364,7 @@ function staffSections(admin: boolean): Section[] {
               ["QR labels", "print and stick them on machines so anyone can report a problem.", "/print/labels"],
             ].map(([what, text, href], i) => (
               <li key={what} className="flex gap-3">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-medium text-white">{i + 1}</span>
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-medium text-white">{i + 1}</span>
                 <span>
                   <Link href={href} className="font-medium text-ink hover:underline" {...(href.startsWith("/print") && { target: "_blank" })}>
                     {what}

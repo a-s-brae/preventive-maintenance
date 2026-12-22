@@ -3,7 +3,7 @@ import { initials } from "@/lib/names";
 
 export { displayName } from "@/lib/names";
 
-const BACKGROUNDS = ["bg-pastel-blue", "bg-pastel-lavender", "bg-emerald-100", "bg-orange-100", "bg-pink-100", "bg-amber-100"];
+const BACKGROUNDS = ["bg-pastel-blue", "bg-pastel-grey", "bg-emerald-100", "bg-orange-100", "bg-pink-100", "bg-amber-100"];
 
 export function Avatar({ name, seed, className = "size-6 text-[10px]" }: { name: string; seed: string; className?: string }) {
   let h = 0;

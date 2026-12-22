@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Avatar } from "./avatar";
+import { Logo } from "./logo";
 import { Icon } from "./icons";
 import type { Role } from "./sidebar";
 import { Legend, REQUEST_STEPS, Steps, WORK_ORDER_STEPS, WorkFlow } from "./work-flow";
@@ -44,7 +45,7 @@ function slidesFor(role: Role, user: { id: string; name: string }): Slide[] {
           This is where A.S. Plastech looks after its equipment: planned maintenance comes up on time, problems get reported and fixed, and every job
           is on record.
         </p>
-        <div className="mt-4 flex items-start gap-3 rounded-xl bg-pastel-lavender p-4">
+        <div className="mt-4 flex items-start gap-3 rounded-xl bg-pastel-grey p-4">
           <Avatar name={user.name} seed={user.id} className="size-9 text-xs" />
           <div>
             <div className="font-medium text-ink">You&apos;re signed in as {intro.name}</div>
@@ -131,7 +132,7 @@ function slidesFor(role: Role, user: { id: string; name: string }): Slide[] {
               ["Your team", "they sign in, you make them Technicians"],
             ].map(([what, text], i) => (
               <li key={what} className="flex gap-3">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-medium text-white">{i + 1}</span>
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-medium text-white">{i + 1}</span>
                 <span>
                   <strong className="font-medium text-ink">{what}</strong> — {text}
                 </span>
@@ -207,6 +208,7 @@ export function Welcome({ role, user, onDone }: { role: Role; user: { id: string
           </button>
         </div>
         <div className="overflow-y-auto px-6 pt-2 pb-5">
+          {i === 0 && <Logo className="mt-2 mb-5 h-8" />}
           <h2 id="welcome-title" aria-live="polite" className="mb-4 text-lg font-semibold text-ink">
             {slides[i].title}
           </h2>
@@ -215,7 +217,7 @@ export function Welcome({ role, user, onDone }: { role: Role; user: { id: string
         <div className="flex items-center justify-between gap-3 border-t border-neutral-200/70 px-6 py-4">
           <div className="flex gap-1.5" aria-hidden="true">
             {slides.map((_, n) => (
-              <span key={n} className={`h-1.5 rounded-full transition-[width,background-color] motion-reduce:transition-none ${n === i ? "w-5 bg-ink" : "w-1.5 bg-neutral-300"}`} />
+              <span key={n} className={`h-1.5 rounded-full transition-[width,background-color] motion-reduce:transition-none ${n === i ? "w-5 bg-brand" : "w-1.5 bg-neutral-300"}`} />
             ))}
           </div>
           <div className="flex gap-2">
@@ -474,7 +476,7 @@ export function Tour({ steps: allSteps, onClose }: { steps: TourStep[]; onClose:
         <div className="mt-4 flex items-center justify-between gap-3">
           <div className="flex gap-1" aria-hidden="true">
             {steps.map((_, n) => (
-              <span key={n} className={`h-1.5 rounded-full ${n === i ? "w-4 bg-ink" : "w-1.5 bg-neutral-300"}`} />
+              <span key={n} className={`h-1.5 rounded-full ${n === i ? "w-4 bg-brand" : "w-1.5 bg-neutral-300"}`} />
             ))}
           </div>
           <div className="flex gap-2">

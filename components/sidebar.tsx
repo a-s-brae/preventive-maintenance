@@ -3,6 +3,7 @@
 import Link from "@/components/link";
 import { useEffect, useState } from "react";
 import { Avatar } from "./avatar";
+import { Logo } from "./logo";
 import { Icon, type IconName } from "./icons";
 
 export type Role = "ADMIN" | "TECH" | "REQUESTER";
@@ -127,9 +128,7 @@ export function Sidebar({
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2 px-4 pt-5 pb-4">
         <Link href="/" className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1 py-1 text-sm font-medium text-ink">
-          <span className="flex size-6 items-center justify-center rounded-full bg-ink text-[10px] font-bold text-white" aria-hidden="true">
-            PM
-          </span>
+          <Logo />
           <span className="truncate">PM System</span>
         </Link>
         {onClose && (
@@ -152,7 +151,7 @@ export function Sidebar({
                   const childHere = here && item.children?.some((c) => c.active(pathname, view));
                   return (
                     <li key={item.href}>
-                      <div className={`flex items-center rounded-lg ${here && !childHere ? "bg-neutral-100" : "hover:bg-neutral-50"}`}>
+                      <div className={`flex items-center rounded-lg ${here && !childHere ? "bg-accent-100 text-accent-800" : "text-ink hover:bg-neutral-50"}`}>
                         {item.children ? (
                           <button
                             type="button"
@@ -170,7 +169,7 @@ export function Sidebar({
                           href={item.href}
                           aria-current={here && !childHere ? "page" : undefined}
                           onClick={() => item.children && !open && toggle(item.href)}
-                          className={`flex min-w-0 flex-1 items-center gap-2 py-1.5 pr-2 text-sm text-ink ${here ? "font-medium" : ""}`}
+                          className={`flex min-w-0 flex-1 items-center gap-2 py-1.5 pr-2 text-sm ${here ? "font-medium" : ""}`}
                         >
                           <Icon name={item.icon} />
                           <span className="flex-1 truncate">{item.label}</span>
@@ -195,7 +194,7 @@ export function Sidebar({
                                 <Link
                                   href={c.href}
                                   aria-current={active ? "page" : undefined}
-                                  className={`block rounded-lg py-1.5 pr-2 pl-[3.25rem] text-sm text-ink ${active ? "bg-neutral-100" : "hover:bg-neutral-50"}`}
+                                  className={`block rounded-lg py-1.5 pr-2 pl-[3.25rem] text-sm ${active ? "bg-accent-100 text-accent-800" : "text-ink hover:bg-neutral-50"}`}
                                 >
                                   {c.label}
                                 </Link>

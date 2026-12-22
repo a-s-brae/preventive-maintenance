@@ -57,7 +57,7 @@ export function SetupCard({ steps }: { steps: SetupStep[] }) {
         {steps.map((s, n) => (
           <li key={s.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
             {s.done ? (
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-ink text-white">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand text-white">
                 <Icon name="check" className="size-3.5" />
                 <span className="sr-only">Done:</span>
               </span>

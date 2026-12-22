@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { getLocationTree } from "@/lib/queries";
 import { descendantIds, pathLabel } from "@/lib/tree";
 import { PrintButton } from "@/components/print-button";
+import { Logo } from "@/components/logo";
 import { ORG_NAME } from "../print-parts";
 import { TabTitle } from "@/components/ui";
 
@@ -66,7 +67,10 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
             <div key={l.id} className="flex h-[2in] w-[4in] break-inside-avoid items-center gap-3 overflow-hidden rounded-md border border-dashed border-neutral-300 p-[0.15in] print:rounded-none print:border-transparent">
               <div className="size-[1.6in] shrink-0 [&_svg]:size-full" role="img" aria-label={`QR code for ${l.name}`} dangerouslySetInnerHTML={{ __html: l.svg }} />
               <div className="flex min-w-0 flex-1 flex-col self-stretch">
-                <div className="text-[8pt] font-semibold tracking-wide text-neutral-500 uppercase">{ORG_NAME} maintenance</div>
+                <div className="flex items-center gap-1.5 text-[8pt] font-semibold text-neutral-500">
+                  <Logo className="h-[0.14in]" />
+                  {ORG_NAME} maintenance
+                </div>
                 <div className="mt-1 line-clamp-3 text-[13pt] leading-tight font-bold">{l.name}</div>
                 {l.assetTag && <div className="mt-1 font-mono text-[11pt]">{l.assetTag}</div>}
                 {l.location && <div className="mt-0.5 line-clamp-2 text-[8pt] text-neutral-600">{l.location}</div>}

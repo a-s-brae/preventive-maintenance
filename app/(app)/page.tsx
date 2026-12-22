@@ -13,7 +13,7 @@ import { Donut } from "@/components/charts";
 import { Columns, TrendCard } from "@/components/dash-charts";
 import { RequestGuide, SetupCard, WorkOrderGuide } from "@/components/getting-started";
 import { OpenWorkOrderList } from "@/components/work-order-table";
-import { ButtonLink, Card, Delta, DownBadge, Empty, PageHeader, PriorityText, RequestStatusBadge, StatTile, StockBadge } from "@/components/ui";
+import { ButtonLink, Card, Delta, DownBadge, Empty, PageHeader, PriorityText, RequestStatusBadge, StatTile, StockBadge, TabTitle } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -368,6 +368,7 @@ async function RequesterHome({ userId, notice, guide }: { userId: string; notice
   });
   return (
     <>
+      <TabTitle>Home</TabTitle>
       {notice}
       <div className="mb-6 rounded-2xl bg-pastel-lavender p-6 text-center sm:p-8">
         <h1 className="text-lg font-semibold">Something wrong with equipment?</h1>

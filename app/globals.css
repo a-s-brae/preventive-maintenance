@@ -53,9 +53,11 @@
 }
 
 @layer components {
+  /* 16px on phones and tablets: iPhones zoom the page in on anything smaller. */
   .input {
-    @apply block w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-ink placeholder:text-neutral-400
-      focus:border-accent-400 focus:ring-2 focus:ring-accent-100 focus:outline-none disabled:bg-neutral-100 disabled:text-neutral-400;
+    @apply block w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-ink placeholder:text-neutral-500
+      focus:border-accent-400 focus:ring-2 focus:ring-accent-100 focus:outline-none disabled:bg-neutral-100 disabled:text-neutral-400
+      max-md:text-base pointer-coarse:text-base;
   }
   .btn-primary {
     @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-ink px-3.5 py-2 text-sm font-medium text-white
@@ -69,9 +71,10 @@
     @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-red-700
       ring-1 ring-red-200 ring-inset hover:bg-red-50;
   }
-  /* Bare icon button, as in the top bar. */
+  /* Bare icon button, as in the top bar; finger-sized on touch screens. */
   .btn-ghost {
-    @apply relative inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-neutral-100 aria-pressed:bg-neutral-100;
+    @apply relative inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-neutral-100 aria-pressed:bg-neutral-100
+      max-md:size-11 pointer-coarse:size-11;
   }
   .btn-icon {
     @apply inline-flex size-9 items-center justify-center rounded-lg bg-white text-sm text-neutral-600 ring-1 ring-neutral-200 ring-inset
@@ -99,6 +102,11 @@
   .link {
     @apply font-medium text-ink hover:text-accent-700 hover:underline;
   }
+}
+
+/* The page behind an open dialog (the phone menu) stays put. */
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 
 @media print {

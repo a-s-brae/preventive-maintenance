@@ -3,7 +3,6 @@ import "@fontsource-variable/inter";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "PM System",
   description: "Preventive maintenance scheduling and work logs",
 };
 

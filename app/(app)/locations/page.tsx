@@ -25,7 +25,7 @@ export default async function LocationsPage() {
 
   return (
     <>
-      <PageHeader title="Equipment">
+      <PageHeader title="Equipment" tab="Locations">
         {can(me.role, "manage") && <ButtonLink href="/locations/new">+ Location</ButtonLink>}
       </PageHeader>
       <EquipmentTabs active="locations" />

@@ -6,7 +6,7 @@ import { can } from "@/lib/permissions";
 import { getLocationTree, getOpenWorkOrders } from "@/lib/queries";
 import { descendantIds, pathLabel } from "@/lib/tree";
 import { OpenWorkOrderList } from "@/components/work-order-table";
-import { ButtonLink, Card, DownBadge, Empty } from "@/components/ui";
+import { ButtonLink, Card, DownBadge, Empty, TabTitle } from "@/components/ui";
 import { MoreMenu } from "@/components/more-menu";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +31,7 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
 
   return (
     <>
+      <TabTitle>{node.name}</TabTitle>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
           {node.path.length > 0 && <div className="text-sm text-neutral-500">{node.path.join(" › ")}</div>}

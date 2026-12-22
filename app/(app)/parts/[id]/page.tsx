@@ -9,7 +9,7 @@ import { can } from "@/lib/permissions";
 import { userLabel } from "@/lib/queries";
 import { woNumber } from "@/lib/work-orders";
 import { CountForm, RestockForm } from "@/components/part-forms";
-import { ButtonLink, Card, Empty, StockBadge } from "@/components/ui";
+import { ButtonLink, Card, Empty, StockBadge, TabTitle } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +34,7 @@ export default async function PartPage({ params }: { params: Promise<{ id: strin
 
   return (
     <>
+      <TabTitle>{part.name}</TabTitle>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="text-sm text-neutral-500">

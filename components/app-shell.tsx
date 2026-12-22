@@ -125,13 +125,13 @@ export function AppShell({
     void finishWelcome();
   };
 
-  // Close the phone menu after navigating, and on Esc.
+  // The phone menu is a real <dialog>: the browser keeps focus inside, closes it on Esc
+  // and gives focus back to the menu button. It closes after navigating too.
+  const drawerRef = useRef<HTMLDialogElement>(null);
   useEffect(() => setDrawer(false), [pathname, search]);
   useEffect(() => {
-    if (!drawer) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawer(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    if (drawer) drawerRef.current?.showModal();
+    else drawerRef.current?.close();
   }, [drawer]);
 
   // Remember the record pages you open (once the page's heading is there).
@@ -185,7 +185,7 @@ export function AppShell({
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-1 border-b border-neutral-200/70 bg-white/95 px-3 backdrop-blur sm:gap-2 sm:px-6 lg:px-7 print:hidden">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center border-b border-neutral-200/70 bg-white/95 px-1.5 backdrop-blur sm:gap-2 sm:px-6 lg:px-7 print:hidden">
           <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" aria-expanded={drawer} className="btn-ghost lg:hidden" data-tour="menu">
             <Icon name="panelLeft" />
           </button>
@@ -215,12 +215,12 @@ export function AppShell({
           )}
           <Breadcrumb pathname={pathname} role={role} />
 
-          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <div className="ml-auto flex shrink-0 items-center sm:gap-2">
             {staff && <SearchBox />}
             {staff ? (
               <NewMenu admin={role === "ADMIN"} />
             ) : (
-              <Link href="/requests/new" className="btn-primary h-8 px-3" data-tour="report">
+              <Link href="/requests/new" className="btn-primary h-8 px-3 max-md:h-11 pointer-coarse:h-11" data-tour="report">
                 Report a problem
               </Link>
             )}
@@ -283,12 +283,16 @@ export function AppShell({
         />
       )}
 
-      {drawer && (
-        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="absolute inset-0 bg-ink/30" onClick={() => setDrawer(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85%] bg-white shadow-xl">{sidebar(() => setDrawer(false))}</aside>
-        </div>
-      )}
+      <dialog
+        ref={drawerRef}
+        aria-label="Menu"
+        onClose={() => setDrawer(false)}
+        // The menu fills the dialog, so a click on the dialog itself is on the backdrop.
+        onClick={(e) => e.target === e.currentTarget && setDrawer(false)}
+        className="m-0 h-dvh max-h-none w-72 max-w-[85%] bg-white shadow-xl backdrop:bg-ink/30"
+      >
+        {drawer && sidebar(() => setDrawer(false))}
+      </dialog>
     </div>
   );
 }
@@ -358,9 +362,9 @@ function SearchBox() {
           type="search"
           placeholder="Search"
           aria-label="Search work orders, equipment, parts and requests"
-          className="h-8 w-44 rounded-lg border border-transparent bg-neutral-100 pr-12 pl-8 text-sm text-ink placeholder:text-neutral-400 focus:border-accent-300 focus:bg-white focus:ring-2 focus:ring-accent-100 focus:outline-none lg:w-52 [&::-webkit-search-cancel-button]:hidden"
+          className="h-8 w-44 rounded-lg border border-transparent bg-neutral-100 pr-12 pl-8 text-sm text-ink placeholder:text-neutral-500 focus:border-accent-300 pointer-coarse:text-base focus:bg-white focus:ring-2 focus:ring-accent-100 focus:outline-none lg:w-52 [&::-webkit-search-cancel-button]:hidden"
         />
-        <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 font-sans text-xs text-neutral-400">{mac ? "⌘K" : "Ctrl K"}</kbd>
+        <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 font-sans text-xs text-neutral-500">{mac ? "⌘K" : "Ctrl K"}</kbd>
       </form>
       <Link href="/search" aria-label="Search" className="btn-ghost md:hidden" data-tour="search">
         <Icon name="search" />
@@ -396,7 +400,7 @@ function NewMenu({ admin }: { admin: boolean }) {
   ];
   return (
     <div ref={ref} className="relative" data-tour="new">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="New" className="btn-primary h-8 gap-1 px-2 sm:px-3">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="New" className="btn-primary h-8 gap-1 px-2 max-md:h-11 max-md:min-w-11 sm:px-3 pointer-coarse:h-11 pointer-coarse:min-w-11">
         <Icon name="plus" className="size-4" />
         <span className="hidden sm:inline">New</span>
       </button>

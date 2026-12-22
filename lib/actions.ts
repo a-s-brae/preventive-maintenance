@@ -813,7 +813,7 @@ export async function addPerson(_prev: FormState, fd: FormData): Promise<FormSta
   try {
     await db.user.create({ data: { email, name, role, password: { create: { hash } } } });
   } catch (e) {
-    if (isUniqueViolation(e)) return { error: "That person is already here. Set their password on their row below." };
+    if (isUniqueViolation(e)) return { error: "That person is already here. Open their row above to set their password." };
     throw e;
   }
   revalidatePath("/people");

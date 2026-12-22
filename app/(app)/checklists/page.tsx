@@ -12,7 +12,7 @@ export default async function ChecklistsPage() {
   const templates = await db.checklistTemplate.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { tasks: true } } } });
   return (
     <>
-      <PageHeader title="PM schedules">
+      <PageHeader title="PM schedules" tab="Checklists">
         <ButtonLink href="/checklists/new">+ Template</ButtonLink>
       </PageHeader>
       <PmTabs active="checklists" showChecklists />

@@ -6,7 +6,9 @@ import { addPerson, sendDigestNow, setPersonPassword, updatePerson } from "@/lib
 import { emailConfigured } from "@/lib/mailer";
 import { ROLE_HELP, ROLE_LABEL } from "@/lib/permissions";
 import { AddPersonForm, SetPasswordForm } from "@/components/password-forms";
-import { PersonRow } from "@/components/person-row";
+import { Avatar, displayName } from "@/components/avatar";
+import { Icon } from "@/components/icons";
+import { PersonForm } from "@/components/person-form";
 import { Card, PageHeader } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +30,7 @@ export default async function PeoplePage({
       <PageHeader title="People" />
       <p className="-mt-3 mb-6 max-w-3xl text-sm text-neutral-600">
         Everyone who can sign in appears here, each with their own password. New people start as <strong>Requesters</strong> —
-        make maintenance staff Technicians, and supervisors Admins.
+        make maintenance staff Technicians, and supervisors Admins. Open a person to change them or set their password.
       </p>
       {(sp.added || sp.passwordSet) && (
         <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 ring-1 ring-emerald-200">
@@ -46,18 +48,39 @@ export default async function PeoplePage({
         ))}
       </div>
       <Card>
-        <div className="divide-y divide-neutral-100">
-          {people.map((p) => (
-            <div key={p.id}>
-              <PersonRow
-                action={updatePerson.bind(null, p.id)}
-                person={p}
-                isMe={p.id === me.id}
-                isNew={p.active && p.role === "REQUESTER" && p.createdAt.getTime() > Date.now() - 14 * 86_400_000}
-              />
-              <SetPasswordForm action={setPersonPassword.bind(null, p.id)} email={p.email} hasPassword={hasPassword.has(p.id)} />
-            </div>
-          ))}
+        <div className="-my-3 divide-y divide-neutral-200/70">
+          {people.map((p) => {
+            // Signed in lately and still a requester: probably waiting for a role.
+            const isNew = p.active && p.role === "REQUESTER" && p.createdAt.getTime() > Date.now() - 14 * 86_400_000;
+            return (
+              <details key={p.id} className="group">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-lg py-2 [&::-webkit-details-marker]:hidden">
+                  <Avatar name={displayName(p)} seed={p.id} className="size-8 text-xs" />
+                  <span className="min-w-0 flex-1">
+                    <span className={`block truncate text-sm font-medium ${p.active ? "text-ink" : "text-neutral-500"}`}>
+                      {displayName(p)}
+                      {p.id === me.id && <span className="font-normal text-neutral-500"> (you)</span>}
+                      {isNew && <span className="ml-1.5 rounded-md bg-pastel-blue px-1.5 py-px text-[11px] text-accent-800">New</span>}
+                    </span>
+                    <span className="block truncate text-xs text-neutral-500">{p.email}</span>
+                  </span>
+                  <span className="shrink-0 text-right text-sm text-neutral-600">
+                    {ROLE_LABEL[p.role]}
+                    {!p.active ? (
+                      <span className="block text-xs text-neutral-500">Inactive</span>
+                    ) : (
+                      !hasPassword.has(p.id) && <span className="block text-xs text-amber-800">No password yet</span>
+                    )}
+                  </span>
+                  <Icon name="chevronRight" className="size-4 text-neutral-500 transition-transform group-open:rotate-90" />
+                </summary>
+                <div className="space-y-5 pt-2 pb-5 sm:pl-11">
+                  <PersonForm action={updatePerson.bind(null, p.id)} person={p} />
+                  <SetPasswordForm action={setPersonPassword.bind(null, p.id)} hasPassword={hasPassword.has(p.id)} />
+                </div>
+              </details>
+            );
+          })}
         </div>
       </Card>
 

@@ -6,6 +6,7 @@ import { getLocationTree } from "@/lib/queries";
 import { descendantIds, pathLabel } from "@/lib/tree";
 import { PrintButton } from "@/components/print-button";
 import { ORG_NAME } from "../print-parts";
+import { TabTitle } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,7 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
+      <TabTitle>Equipment QR labels</TabTitle>
       <style>{`@page { size: letter; margin: 0.5in 0.15in; }`}</style>
       <header className="mb-5 flex flex-wrap items-start justify-between gap-4 print:hidden">
         <div>

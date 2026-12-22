@@ -16,7 +16,7 @@ import { DownForm } from "@/components/down-form";
 import { MoreMenu } from "@/components/more-menu";
 import { MeterForm } from "@/components/meter-form";
 import { CompletedWorkOrderTable, OpenWorkOrderList } from "@/components/work-order-table";
-import { ButtonLink, Card, DownBadge, DueText, Empty, StatusBadge, StatusDot, Tabs } from "@/components/ui";
+import { ButtonLink, Card, DownBadge, DueText, Empty, StatusBadge, StatusDot, TabTitle, Tabs } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +58,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
 
   return (
     <>
+      <TabTitle>{asset.name}</TabTitle>
       {/* Header */}
       <div className="mb-5">
         <div className="text-sm text-neutral-500">

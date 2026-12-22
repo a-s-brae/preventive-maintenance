@@ -271,7 +271,7 @@ function ChecklistRow({
           aria-label={`Note for ${item.label}`}
           placeholder="Note (e.g. what you found)"
           autoFocus={!draft?.note}
-          className="input mt-2 text-sm"
+          className="input mt-2"
         />
       ) : (
         <input type="hidden" name={`note-${index}`} value="" />

@@ -28,7 +28,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Work orders" description="Every completed work order, newest first." />
+      <PageHeader title="Work orders" tab="Completed work orders" description="Every completed work order, newest first." />
       <WorkOrderTabs active="complete" />
       <Card>
         <CompletedWorkOrderTable rows={rows} />

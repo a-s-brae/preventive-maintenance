@@ -7,6 +7,7 @@ export default function ErrorPage({ error }: { error: Error & { digest?: string 
   useEffect(() => console.error(error), [error]);
   return (
     <main className="mx-auto max-w-md px-4 py-24 text-center">
+      <title>Something went wrong · PM System</title>
       <h1 className="text-xl font-semibold">Something went wrong</h1>
       <p className="mt-2 text-sm text-neutral-600">This page couldn&apos;t load. Try again; if it keeps happening, tell an admin.</p>
       <div className="mt-6 flex justify-center gap-2">

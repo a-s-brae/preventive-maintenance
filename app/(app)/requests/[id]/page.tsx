@@ -9,7 +9,7 @@ import { getAssetTree, getLocationTree, getUsers, userLabel } from "@/lib/querie
 import { pathLabel } from "@/lib/tree";
 import { PRIORITY_LABEL, STATUS_LABEL, woNumber } from "@/lib/work-orders";
 import { ApproveForm, RejectForm } from "@/components/request-forms";
-import { Card, DownBadge, RequestStatusBadge } from "@/components/ui";
+import { Card, DownBadge, RequestStatusBadge, TabTitle } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +37,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
 
   return (
     <>
+      <TabTitle>{r.title}</TabTitle>
       {submitted && (
         <div className="mb-5 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900 ring-1 ring-emerald-200">
           <strong>Thanks — your request was sent</strong> as {requestNumber(r.number)}. Maintenance will review it.{" "}

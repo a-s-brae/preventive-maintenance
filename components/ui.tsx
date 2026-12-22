@@ -135,10 +135,18 @@ export function DueText({ due, meterUnit }: { due: DueInfo; meterUnit: string | 
   return <span>{parts.join(" · ") || "—"}</span>;
 }
 
-/** Page title with its actions on the right: one main button, plus a More menu for the rest. */
-export function PageHeader({ title, children, description }: { title: string; children?: React.ReactNode; description?: React.ReactNode }) {
+/** The browser tab's name. React moves it into <head>. Every page needs one: the
+ *  root layout sets none, because a second <title> would win over this. */
+export function TabTitle({ children }: { children: string }) {
+  return <title>{`${children} · PM System`}</title>;
+}
+
+/** Page title with its actions on the right: one main button, plus a More menu for the rest.
+ *  `tab` names the browser tab when the heading is shared by a whole section. */
+export function PageHeader({ title, tab = title, children, description }: { title: string; tab?: string; children?: React.ReactNode; description?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+      <TabTitle>{tab}</TabTitle>
       <div className="min-w-0">
         <h1 className="text-lg font-semibold text-ink">{title}</h1>
         {description && <p className="mt-0.5 max-w-3xl text-sm text-neutral-500">{description}</p>}

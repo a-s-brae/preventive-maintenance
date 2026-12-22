@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { emailConfigured } from "@/lib/mailer";
 import { safeNext } from "@/lib/sign-in";
 import { ORG_NAME } from "../print/print-parts";
+import { TabTitle } from "@/components/ui";
 
 const ERRORS: Record<string, string> = {
   AccessDenied: "That email address isn't allowed. Use your work email.",
@@ -61,6 +62,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
   return (
     <main className="grid min-h-screen lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <TabTitle>Sign in</TabTitle>
       <BrandPanel />
       <section className="flex items-center justify-center px-4 py-12 sm:px-8">
         <div className="w-full max-w-sm">

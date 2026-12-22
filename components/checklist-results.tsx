@@ -7,7 +7,7 @@ export function ChecklistResults({ results }: { results: ChecklistResult[] }) {
       {results.map((r, i) => {
         const out = limitStatus(r, r.value);
         const tone =
-          r.value === "FAIL" || out ? "text-red-700 font-medium" : r.value === "PASS" || r.value === true ? "text-emerald-700" : r.value == null || r.value === false ? "text-neutral-400" : "text-neutral-900";
+          r.value === "FAIL" || out ? "text-red-700 font-medium" : r.value === "PASS" || r.value === true ? "text-emerald-700" : r.value == null || r.value === false ? "text-neutral-500" : "text-neutral-900";
         return (
           <li key={i} className="px-4 py-2">
             <div className="flex justify-between gap-4">

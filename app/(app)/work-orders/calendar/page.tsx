@@ -80,7 +80,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Work orders">
+      <PageHeader title="Work orders" tab="Calendar">
         <ButtonLink href="/work-orders/new">+ Work order</ButtonLink>
       </PageHeader>
       <WorkOrderTabs active="calendar" />

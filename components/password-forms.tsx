@@ -38,22 +38,17 @@ export function AddPersonForm({ action }: { action: Action }) {
   );
 }
 
-/** People page, under each person: set or reset their password. */
-export function SetPasswordForm({ action, email, hasPassword }: { action: Action; email: string; hasPassword: boolean }) {
+/** People page, inside each person: set or reset their password. */
+export function SetPasswordForm({ action, hasPassword }: { action: Action; hasPassword: boolean }) {
   return (
-    <ActionForm action={action} className="flex flex-wrap items-center gap-2 pb-3">
-      <input
-        name="password"
-        type="text"
-        required
-        minLength={PASSWORD_MIN_LENGTH}
-        autoComplete="new-password"
-        placeholder={hasPassword ? "New password" : "Set a password"}
-        aria-label={`New password for ${email}`}
-        className="input max-w-xs py-1.5"
-      />
-      <SubmitButton className="btn-secondary py-1.5">{hasPassword ? "Reset password" : "Set password"}</SubmitButton>
-      {!hasPassword && <span className="text-xs text-amber-800">No password yet</span>}
+    <ActionForm action={action} className="flex flex-wrap items-end gap-3">
+      <div className="w-full sm:w-72">
+        <Field label={hasPassword ? "New password" : "Starting password"}>
+          <input name="password" type="text" required minLength={PASSWORD_MIN_LENGTH} autoComplete="new-password" className="input" />
+        </Field>
+      </div>
+      <SubmitButton className="btn-secondary">{hasPassword ? "Reset password" : "Set password"}</SubmitButton>
+      <p className="w-full text-xs text-neutral-500">{passwordHint}</p>
     </ActionForm>
   );
 }

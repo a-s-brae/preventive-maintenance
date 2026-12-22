@@ -18,7 +18,7 @@ import { WorkOrderParts } from "@/components/wo-parts";
 import { ChecklistResults } from "@/components/checklist-results";
 import { CompleteForm } from "@/components/complete-form";
 import { MoreMenu } from "@/components/more-menu";
-import { Card, PriorityText, StatusBadge, WoDueText, WoStatusBadge } from "@/components/ui";
+import { Card, PriorityText, StatusBadge, TabTitle, WoDueText, WoStatusBadge } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -142,6 +142,7 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
 
   return (
     <>
+      <TabTitle>{`${woNumber(wo.number)} ${wo.title}`}</TabTitle>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-sm text-neutral-500">

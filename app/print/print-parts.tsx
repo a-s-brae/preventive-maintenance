@@ -1,10 +1,12 @@
 import { PrintButton } from "@/components/print-button";
+import { TabTitle } from "@/components/ui";
 
 export const ORG_NAME = process.env.ORG_NAME ?? "A.S. Plastech";
 
 export function PrintHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <header className="mb-6 flex items-start justify-between gap-4 border-b-2 border-neutral-900 pb-3">
+      <TabTitle>{title}</TabTitle>
       <div>
         <div className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">{ORG_NAME} · Maintenance record</div>
         <h1 className="text-2xl font-bold">{title}</h1>

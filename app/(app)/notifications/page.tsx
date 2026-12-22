@@ -1,5 +1,5 @@
 import { requireUser } from "@/auth";
-import Link from "next/link";
+import Link from "@/components/link";
 import { db } from "@/lib/db";
 import { markAllNotificationsRead } from "@/lib/actions";
 import { formatDateTime } from "@/lib/downtime";
@@ -7,6 +7,7 @@ import { KEEP_READ_DAYS } from "@/lib/notify";
 import { can } from "@/lib/permissions";
 import { getAllOpenWorkOrders } from "@/lib/queries";
 import { Card, PageHeader } from "@/components/ui";
+import { SubmitButton } from "@/components/form";
 
 export const dynamic = "force-dynamic";
 
@@ -25,9 +26,9 @@ export default async function NotificationsPage() {
       <PageHeader title="Notifications">
         {unread > 0 && (
           <form action={markAllNotificationsRead}>
-            <button type="submit" className="btn-secondary">
+            <SubmitButton className="btn-secondary">
               Mark all read
-            </button>
+            </SubmitButton>
           </form>
         )}
       </PageHeader>

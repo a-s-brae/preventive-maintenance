@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { finishWelcome } from "@/lib/actions";
@@ -287,11 +287,12 @@ export function AppShell({
         ref={drawerRef}
         aria-label="Menu"
         onClose={() => setDrawer(false)}
-        // The menu fills the dialog, so a click on the dialog itself is on the backdrop.
-        onClick={(e) => e.target === e.currentTarget && setDrawer(false)}
-        className="m-0 h-dvh max-h-none w-72 max-w-[85%] bg-white shadow-xl backdrop:bg-ink/30"
+        // Close as soon as a page is picked. The menu fills the dialog, so a click on the
+        // dialog itself is on the backdrop.
+        onClick={(e) => (e.target === e.currentTarget || (e.target as Element).closest("a")) && setDrawer(false)}
+        className="drawer fixed inset-y-0 left-0 z-50 m-0 h-dvh max-h-none w-72 max-w-[85%] bg-white shadow-xl"
       >
-        {drawer && sidebar(() => setDrawer(false))}
+        {sidebar(() => setDrawer(false))}
       </dialog>
     </div>
   );
@@ -404,15 +405,13 @@ function NewMenu({ admin }: { admin: boolean }) {
         <Icon name="plus" className="size-4" />
         <span className="hidden sm:inline">New</span>
       </button>
-      {open && (
-        <div role="menu" className="absolute right-0 z-50 mt-1 w-52 overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-neutral-200">
-          {items.map((item) => (
-            <Link key={item.href} role="menuitem" href={item.href} onClick={() => setOpen(false)} className="block px-3 py-2 text-sm text-ink hover:bg-neutral-50">
-              {item.label}
-            </Link>
-          ))}
-        </div>
-      )}
+      <div role="menu" hidden={!open} className="absolute right-0 z-50 mt-1 w-52 overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-neutral-200">
+        {items.map((item) => (
+          <Link key={item.href} role="menuitem" href={item.href} onClick={() => setOpen(false)} className="block px-3 py-2 text-sm text-ink hover:bg-neutral-50">
+            {item.label}
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }

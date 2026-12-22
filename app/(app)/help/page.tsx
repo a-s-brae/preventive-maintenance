@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { requireUser } from "@/auth";
 import { db } from "@/lib/db";
 import { setGuideHidden } from "@/lib/actions";
@@ -7,6 +7,7 @@ import { ROLE_HELP, ROLE_LABEL } from "@/lib/permissions";
 import { Icon } from "@/components/icons";
 import { Card, PageHeader } from "@/components/ui";
 import { Legend, REQUEST_STEPS, Steps, WORK_ORDER_STEPS, WorkFlow } from "@/components/work-flow";
+import { SubmitButton } from "@/components/form";
 
 export const dynamic = "force-dynamic";
 
@@ -39,9 +40,9 @@ export default async function HelpPage() {
       <PageHeader title="Help & guide" description="How PM System works, and how to get things done.">
         {guideHidden && (
           <form action={setGuideHidden.bind(null, false)}>
-            <button type="submit" className="btn-secondary">
+            <SubmitButton className="btn-secondary">
               Show getting started
-            </button>
+            </SubmitButton>
           </form>
         )}
         <Link href="/?tour=1" className="btn-primary">

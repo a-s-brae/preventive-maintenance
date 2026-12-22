@@ -2,18 +2,19 @@
 // (ticked off from what's in the system), how to do a work order for
 // technicians, and how reporting works for everyone else. Each can be hidden,
 // and comes back from the Help page or with a new role.
-import Link from "next/link";
+import Link from "@/components/link";
 import { setGuideHidden } from "@/lib/actions";
 import { setupProgress, type SetupStep } from "@/lib/onboarding";
 import { Icon } from "./icons";
 import { REQUEST_STEPS, Steps, WORK_ORDER_STEPS } from "./work-flow";
+import { SubmitButton } from "./form";
 
 function Hide({ label }: { label: string }) {
   return (
     <form action={setGuideHidden.bind(null, true)}>
-      <button type="submit" className="text-xs whitespace-nowrap text-neutral-500 hover:text-ink">
+      <SubmitButton className="text-xs whitespace-nowrap text-neutral-500 hover:text-ink">
         {label}
-      </button>
+      </SubmitButton>
     </form>
   );
 }

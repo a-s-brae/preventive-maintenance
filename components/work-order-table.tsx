@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { parseResults, summarize } from "@/lib/checklist";
 import { formatDate } from "@/lib/forms";
 import { userLabel, type WorkOrderRow } from "@/lib/queries";

@@ -1,12 +1,13 @@
 "use client";
 
-import { createContext, startTransition, use, useActionState, useEffect, useRef } from "react";
+import { createContext, startTransition, use, useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/lib/forms";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
 
 const PendingContext = createContext(false);
+const SavedContext = createContext(false);
 
 /** A form bound to a server action that shows its error and keeps the user's
  *  input when validation fails. (A plain `<form action>` is reset by React 19
@@ -15,8 +16,14 @@ export function ActionForm({ action, className, children }: { action: Action; cl
   const [state, dispatch, pending] = useActionState(action, undefined);
   const errorBox = useRef<HTMLDivElement>(null);
   // The error is above the fields and the button below them: on a long form it would be off screen.
+  const [saved, setSaved] = useState(false);
   useEffect(() => {
     if (state?.error) errorBox.current?.scrollIntoView({ block: "nearest" });
+    if (!state || state.error) return;
+    // Saved, and still on this page: the button says so for a moment.
+    setSaved(true);
+    const timer = setTimeout(() => setSaved(false), 2000);
+    return () => clearTimeout(timer);
   }, [state]);
   return (
     <form
@@ -33,8 +40,11 @@ export function ActionForm({ action, className, children }: { action: Action; cl
             <FormError error={state.error} />
           </div>
         )}
-        {children}
+        <SavedContext value={saved}>{children}</SavedContext>
       </PendingContext>
+      <span role="status" className="sr-only">
+        {saved && "Saved"}
+      </span>
     </form>
   );
 }
@@ -49,12 +59,24 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
-export function SubmitButton({ children, className = "btn-primary" }: { children: React.ReactNode; className?: string }) {
+export function SubmitButton({
+  children,
+  className = "btn-primary",
+  pendingText = "Saving…",
+  title,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  pendingText?: string;
+  title?: string;
+}) {
   // Works inside <ActionForm> and inside a plain <form action>.
-  const pending = use(PendingContext) || useFormStatus().pending;
+  const formPending = useFormStatus().pending;
+  const pending = use(PendingContext) || formPending;
+  const saved = use(SavedContext);
   return (
-    <button type="submit" disabled={pending} className={className}>
-      {pending ? "Saving…" : children}
+    <button type="submit" disabled={pending} title={title} className={className}>
+      {pending ? pendingText : saved ? "Saved ✓" : children}
     </button>
   );
 }
@@ -83,9 +105,9 @@ export function ConfirmButton({
         if (!confirm(message)) e.preventDefault();
       }}
     >
-      <button type="submit" className={className}>
+      <SubmitButton className={className} pendingText="Working…">
         {children}
-      </button>
+      </SubmitButton>
     </form>
   );
 }

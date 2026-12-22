@@ -1,5 +1,5 @@
 import { requirePermission } from "@/auth";
-import Link from "next/link";
+import Link from "@/components/link";
 import { formatMinutes } from "@/lib/labor";
 import { formatMoney } from "@/lib/parts";
 import { laborRate, loadReport } from "@/lib/report-data";

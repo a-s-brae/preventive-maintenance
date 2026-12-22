@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import type { Role } from "@prisma/client";
 import { requirePermission } from "@/auth";
 import { db } from "@/lib/db";
@@ -10,6 +10,7 @@ import { Avatar, displayName } from "@/components/avatar";
 import { Icon } from "@/components/icons";
 import { PersonForm } from "@/components/person-form";
 import { Card, PageHeader } from "@/components/ui";
+import { SubmitButton } from "@/components/form";
 
 export const dynamic = "force-dynamic";
 
@@ -117,9 +118,9 @@ export default async function PeoplePage({
               </Link>
               {emailConfigured() && (
                 <form action={sendDigestNow}>
-                  <button type="submit" className="btn-secondary">
+                  <SubmitButton className="btn-secondary" pendingText="Sending…">
                     Send now
-                  </button>
+                  </SubmitButton>
                 </form>
               )}
             </div>

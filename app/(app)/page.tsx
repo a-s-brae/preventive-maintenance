@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { requireUser } from "@/auth";
 import { db } from "@/lib/db";
 import { loadSampleAssets } from "@/lib/actions";
@@ -14,6 +14,7 @@ import { Columns, TrendCard } from "@/components/dash-charts";
 import { RequestGuide, SetupCard, WorkOrderGuide } from "@/components/getting-started";
 import { OpenWorkOrderList } from "@/components/work-order-table";
 import { ButtonLink, Card, Delta, DownBadge, Empty, PageHeader, PriorityText, RequestStatusBadge, StatTile, StockBadge, TabTitle } from "@/components/ui";
+import { SubmitButton } from "@/components/form";
 
 export const dynamic = "force-dynamic";
 
@@ -173,9 +174,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <div className="mt-4 flex justify-center gap-2">
               <ButtonLink href="/assets/new">Add asset</ButtonLink>
               <form action={loadSampleAssets}>
-                <button type="submit" className="btn-secondary">
+                <SubmitButton className="btn-secondary" pendingText="Loading…">
                   Load sample equipment
-                </button>
+                </SubmitButton>
               </form>
             </div>
           ) : (

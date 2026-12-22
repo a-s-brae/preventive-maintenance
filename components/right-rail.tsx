@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import type { RailData } from "@/lib/queries";
 import { Avatar, displayName } from "./avatar";
 import { Icon, type IconName } from "./icons";

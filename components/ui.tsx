@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import type { Priority, WorkOrderStatus } from "@prisma/client";
 import type { DueInfo, DueStatus } from "@/lib/schedule";
 import { PRIORITY_LABEL, STATUS_LABEL as WO_STATUS_LABEL } from "@/lib/work-orders";

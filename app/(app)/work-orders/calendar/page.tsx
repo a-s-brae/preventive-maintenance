@@ -1,5 +1,5 @@
 import { requirePermission } from "@/auth";
-import Link from "next/link";
+import Link from "@/components/link";
 import { db } from "@/lib/db";
 import { getOpenWorkOrders, getPmSchedules } from "@/lib/queries";
 import { addInterval, fixedOccurrence } from "@/lib/schedule";

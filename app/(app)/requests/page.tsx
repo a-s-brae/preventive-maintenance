@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import type { RequestStatus } from "@prisma/client";
 import { requirePermission } from "@/auth";
 import { db } from "@/lib/db";

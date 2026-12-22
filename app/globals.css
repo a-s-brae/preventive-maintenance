@@ -22,6 +22,10 @@
   --color-accent-700: #474fc0;
   --color-accent-800: #3a409c;
   --color-accent-900: #30357c;
+
+  /* Stronger than the built-in curves: quick to start, soft to land. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 /* Chart colours, also used from inline styles, so always emitted. Series 1-3 are
@@ -80,6 +84,18 @@
     @apply inline-flex size-9 items-center justify-center rounded-lg bg-white text-sm text-neutral-600 ring-1 ring-neutral-200 ring-inset
       hover:bg-neutral-50 disabled:opacity-40;
   }
+  /* Every button gives a little under your finger. */
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger,
+  .btn-ghost,
+  .btn-icon,
+  .chip {
+    transition: scale 160ms var(--ease-out);
+  }
+  :is(.btn-primary, .btn-secondary, .btn-danger, .btn-ghost, .btn-icon, .chip):active:not(:disabled) {
+    scale: 0.97;
+  }
   /* A filter you switch on and off (set aria-pressed). */
   .chip {
     @apply inline-flex items-center rounded-lg bg-neutral-100 px-3 py-1 text-sm whitespace-nowrap text-neutral-700 hover:bg-neutral-200;
@@ -101,6 +117,89 @@
   }
   .link {
     @apply font-medium text-ink hover:text-accent-700 hover:underline;
+  }
+}
+
+/* The phone menu slides in from its edge, and leaves faster than it came.
+   Browsers without `overlay` or `allow-discrete` just skip part of the exit. */
+.drawer,
+.drawer::backdrop {
+  transition:
+    translate 180ms var(--ease-drawer),
+    opacity 180ms var(--ease-out),
+    overlay 180ms allow-discrete,
+    display 180ms allow-discrete;
+}
+.drawer {
+  translate: -100%;
+}
+.drawer::backdrop {
+  background: rgb(28 28 28 / 0.3);
+  opacity: 0;
+}
+.drawer[open],
+.drawer[open]::backdrop {
+  translate: 0;
+  opacity: 1;
+  transition-duration: 250ms;
+}
+@starting-style {
+  .drawer[open] {
+    translate: -100%;
+  }
+  .drawer[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* The next page is on its way. Quick pages arrive before it shows. */
+.loading-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 70;
+  height: 3px;
+  background: var(--color-accent-500);
+  transform-origin: left;
+  pointer-events: none;
+  animation:
+    loading-show 150ms 120ms both,
+    loading-grow 8s 120ms var(--ease-out) both;
+}
+@keyframes loading-show {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes loading-grow {
+  from {
+    transform: scaleX(0.08);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}
+
+/* Less motion: fades instead of slides and scaling. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.btn-primary, .btn-secondary, .btn-danger, .btn-ghost, .btn-icon, .chip):active:not(:disabled) {
+    scale: none;
+    opacity: 0.8;
+  }
+  .drawer {
+    translate: none;
+    opacity: 0;
+  }
+  .drawer[open] {
+    translate: none;
+  }
+  @starting-style {
+    .drawer[open] {
+      translate: none;
+      opacity: 0;
+    }
+  }
+  .loading-bar {
+    animation: loading-show 150ms 120ms both;
   }
 }
 

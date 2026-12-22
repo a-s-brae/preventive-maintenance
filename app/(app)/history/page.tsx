@@ -1,5 +1,5 @@
 import { requirePermission } from "@/auth";
-import Link from "next/link";
+import Link from "@/components/link";
 import { db } from "@/lib/db";
 import { workOrderInclude } from "@/lib/queries";
 import { CompletedWorkOrderTable } from "@/components/work-order-table";

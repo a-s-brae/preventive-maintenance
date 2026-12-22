@@ -1,5 +1,5 @@
 import { requirePermission } from "@/auth";
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -17,6 +17,7 @@ import { MoreMenu } from "@/components/more-menu";
 import { MeterForm } from "@/components/meter-form";
 import { CompletedWorkOrderTable, OpenWorkOrderList } from "@/components/work-order-table";
 import { ButtonLink, Card, DownBadge, DueText, Empty, StatusBadge, StatusDot, TabTitle, Tabs } from "@/components/ui";
+import { SubmitButton } from "@/components/form";
 
 export const dynamic = "force-dynamic";
 
@@ -116,9 +117,9 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
           </div>
           {canWork && (
             <form action={markAssetUp.bind(null, asset.id)}>
-              <button type="submit" className="btn-primary">
+              <SubmitButton className="btn-primary">
                 Mark back up
-              </button>
+              </SubmitButton>
             </form>
           )}
         </div>
@@ -294,9 +295,9 @@ async function PmTab({
                       assetActive &&
                       canWork && (
                         <form action={startPmNow.bind(null, task.id)}>
-                          <button type="submit" className="link text-sm" title="Create the work order now, before it's due">
+                          <SubmitButton className="link text-sm" title="Create the work order now, before it's due" pendingText="Creating…">
                             Start early
-                          </button>
+                          </SubmitButton>
                         </form>
                       )
                     )}

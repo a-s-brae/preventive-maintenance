@@ -1,5 +1,5 @@
 import { requirePermission } from "@/auth";
-import Link from "next/link";
+import Link from "@/components/link";
 import { startPmNow } from "@/lib/actions";
 import { can } from "@/lib/permissions";
 import { formatDate } from "@/lib/forms";
@@ -9,6 +9,7 @@ import { woNumber } from "@/lib/work-orders";
 import { MoreMenu } from "@/components/more-menu";
 import { PmTabs } from "@/components/section-tabs";
 import { Card, DueText, Empty, PageHeader, StatusBadge } from "@/components/ui";
+import { SubmitButton } from "@/components/form";
 
 export const dynamic = "force-dynamic";
 
@@ -70,9 +71,9 @@ export default async function PmSchedulesPage() {
                         </Link>
                       ) : task.active && task.asset.status === "ACTIVE" ? (
                         <form action={startPmNow.bind(null, task.id)}>
-                          <button type="submit" className="link text-sm" title="Create the work order now, before it's due">
+                          <SubmitButton className="link text-sm" title="Create the work order now, before it's due" pendingText="Creating…">
                             Start early
-                          </button>
+                          </SubmitButton>
                         </form>
                       ) : null}
                     </td>

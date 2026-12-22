@@ -3,7 +3,7 @@ import { addLabor, deleteLabor, startTimer, stopTimer } from "@/lib/actions";
 import { formatDate } from "@/lib/forms";
 import { entryMinutes, formatMinutes, totalMinutes } from "@/lib/labor";
 import { userLabel } from "@/lib/queries";
-import { ConfirmButton } from "./form";
+import { ConfirmButton, SubmitButton } from "./form";
 import { AddLaborForm } from "./labor-form";
 import { Timer } from "./timer";
 
@@ -52,15 +52,15 @@ export function WorkOrderLabor({
               <span className="rounded-lg bg-violet-100 px-2 py-1 text-violet-900">
                 ⏱ <Timer since={mine.startedAt.toISOString()} />
               </span>
-              <button type="submit" className="btn-primary">
+              <SubmitButton className="btn-primary">
                 Stop timer
-              </button>
+              </SubmitButton>
             </form>
           ) : (
             <form action={startTimer.bind(null, workOrderId)}>
-              <button type="submit" className="btn-secondary">
+              <SubmitButton className="btn-secondary">
                 ⏱ Start timer
-              </button>
+              </SubmitButton>
             </form>
           )
         )}

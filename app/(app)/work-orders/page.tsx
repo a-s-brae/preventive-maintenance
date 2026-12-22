@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { requirePermission } from "@/auth";
 import { filtersHref, loadCompletedWorkOrders, loadOpenWorkOrders, parseFilters, PRIORITY_FILTERS, type WorkOrderFilters } from "@/lib/work-order-filters";
 import { PRIORITY_LABEL, TYPE_LABEL } from "@/lib/work-orders";

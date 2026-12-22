@@ -6,7 +6,7 @@
 // on top. Every chart can be read without hovering: line charts have a table
 // view, columns carry their value on the cap.
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRef, useState } from "react";
 
 export interface LineSeries {

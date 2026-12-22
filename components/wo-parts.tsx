@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import type { Part, PartUsage, User } from "@prisma/client";
 import { removePartUsage, usePart } from "@/lib/actions";
 import { formatMoney, formatQty, partsCost } from "@/lib/parts";

@@ -19,7 +19,12 @@ export default async function PmSchedulesPage() {
   return (
     <>
       <PageHeader title="PM schedules">
-        <MoreMenu items={[{ label: "Export to Excel (CSV)", href: "/pm/export", download: true }]} />
+        <MoreMenu
+          items={[
+            ...(can(me.role, "manage") ? [{ label: "Import from Excel (CSV)", href: "/pm/import" }] : []),
+            { label: "Export to Excel (CSV)", href: "/pm/export", download: true },
+          ]}
+        />
       </PageHeader>
       <PmTabs active="schedules" showChecklists={can(me.role, "manage")} />
       <p className="mb-4 text-sm text-neutral-600">

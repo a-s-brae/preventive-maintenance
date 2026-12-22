@@ -1,5 +1,5 @@
-import { expect, it } from "vitest";
-import { matchColumns, missingLocations, parseCsv, planAssetImport, planPartImport, splitPath, summarizePlan } from "./csv-import";
+import { describe, expect, it } from "vitest";
+import { matchColumns, missingLocations, parseCsv, planAssetImport, planPartImport, planTaskImport, readDate, splitPath, summarizePlan } from "./csv-import";
 import { toCsv } from "./csv";
 
 it("parses CSV, including our own exports", () => {
@@ -119,4 +119,89 @@ it("plans a parts import", () => {
   expect(by(5).messages).toEqual(['On hand "lots" isn\'t a number']);
   expect(by(6).messages).toEqual(["Part number CF-2110 is also on line 2"]);
   expect(plan.ignored).toEqual([]);
+});
+
+it("reads dates as typed or as Excel rewrites them", () => {
+  expect(["2027-01-04", "1/4/2027", "1/4/27", "12/31/2027"].map(readDate)).toEqual(["2027-01-04", "2027-01-04", "2027-01-04", "2027-12-31"]);
+  expect(["2027-02-31", "13/1/2027", "soon", "1/4"].map(readDate)).toEqual([null, null, null, null]);
+});
+
+describe("PM schedule import", () => {
+  const assets = [
+    { id: "f", name: "Forklift", assetTag: "FL-1", meterUnit: "hours" },
+    { id: "s", name: "Scale", assetTag: null, meterUnit: null },
+    { id: "j1", name: "Jack", assetTag: "J-1", meterUnit: null },
+    { id: "j2", name: "Jack", assetTag: "J-2", meterUnit: null },
+  ];
+  const header = ["Asset", "Schedule", "Every", "Unit", "Every (meter)", "First due", "Checklist", "Active"];
+  const plan = (rows: string[][], existing: Parameters<typeof planTaskImport>[2] = []) => planTaskImport([header, ...rows], assets, existing);
+  const oil = {
+    id: "t1",
+    assetId: "f",
+    title: "Oil change",
+    calendarEvery: 3,
+    calendarUnit: "MONTH" as const,
+    usageEvery: 500,
+    startDate: new Date("2027-01-11T12:00:00Z"),
+    checklist: [{ label: "Oil pressure", type: "NUMBER", unit: "psi", min: 40 }],
+    checklistTemplateId: null as string | null,
+  };
+
+  it("creates schedules by calendar, meter or both", () => {
+    const p = plan([
+      ["forklift", "Oil change", "3", "months", "1,000", "1/11/2027", "• Change oil\n• No leaks (pass/fail)", "yes"],
+      ["FL-1", "250-hour service", "", "", "250", "", "", "no"],
+    ]);
+    expect(p.rows.map((r) => r.action)).toEqual(["create", "create"]);
+    expect(p.rows[0].data).toEqual({
+      assetId: "f",
+      title: "Oil change",
+      calendarEvery: 3,
+      calendarUnit: "MONTH",
+      usageEvery: 1000,
+      startDate: new Date("2027-01-11T12:00:00Z"),
+      checklist: [
+        { label: "Change oil", type: "CHECK" },
+        { label: "No leaks", type: "PASS_FAIL" },
+      ],
+      active: true,
+    });
+    expect(p.rows[1].data).toMatchObject({ calendarEvery: null, usageEvery: 250, active: false });
+  });
+
+  it("skips rows it can't place or schedule, saying why", () => {
+    const p = plan([
+      ["Crane", "Check", "1", "week", "", "2027-01-04", "", ""],
+      ["Jack", "Check", "1", "week", "", "2027-01-04", "", ""],
+      ["Scale", "By hours", "", "", "100", "", "", ""],
+      ["Scale", "Never", "", "", "", "", "", ""],
+      ["Scale", "No unit", "2", "", "", "2027-01-04", "", ""],
+      ["Scale", "No date", "1", "week", "", "", "", ""],
+      ["Scale", "Bad date", "1", "week", "", "2027-02-31", "", ""],
+      ["Scale", "Fortnight", "1", "fortnight", "", "2027-01-04", "", ""],
+      ["Scale", "Weekly", "1", "week", "", "2027-01-04", "", ""],
+      ["Scale", "weekly", "1", "week", "", "2027-01-04", "", ""],
+    ]);
+    expect(p.rows.map((r) => r.action)).toEqual([...Array(8).fill("skip"), "create", "skip"]);
+    expect(p.rows.filter((r) => r.action === "skip").every((r) => r.messages.length && !r.data)).toBe(true);
+    expect(p.rows[0].messages[0]).toContain("not found");
+    expect(p.rows[1].messages[0]).toContain("Asset tag");
+    expect(p.rows[9].messages[0]).toContain("line 10");
+  });
+
+  it("updates a schedule with the same name, leaving columns not in the file alone", () => {
+    const only = planTaskImport([["Asset", "Schedule", "Active"], ["Forklift", "oil change", "no"]], assets, [oil]);
+    expect(only.rows[0]).toMatchObject({ action: "update", id: "t1", data: { calendarEvery: 3, calendarUnit: "MONTH", usageEvery: 500, startDate: oil.startDate, active: false } });
+    expect(only.rows[0].data).not.toHaveProperty("checklist");
+    expect(only.rows[0].data).not.toHaveProperty("instructions");
+    // A reading keeps its type and limits; a template's checklist isn't replaced.
+    const row = [["Forklift", "Oil change", "3", "month", "500", "", "Oil pressure\nNew item", ""]];
+    expect(plan(row, [oil]).rows[0].data?.checklist).toEqual([oil.checklist[0], { label: "New item", type: "CHECK" }]);
+    expect(plan(row, [{ ...oil, checklistTemplateId: "tpl" }]).rows[0].data).not.toHaveProperty("checklist");
+  });
+
+  it("needs Schedule and Asset columns", () => {
+    expect(planTaskImport([["Asset"], ["Forklift"]], assets, []).errors[0]).toContain('"Schedule"');
+    expect(planTaskImport([["Schedule"], ["Oil"]], assets, []).errors[0]).toContain('"Asset"');
+  });
 });

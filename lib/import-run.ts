@@ -1,9 +1,11 @@
 // Applies a planned CSV import (lib/csv-import.ts) in one transaction: all of
 // the planned rows go in, or — if anything fails — none do.
 import { db } from "@/lib/db";
-import { missingLocations, type AssetImport, type PartImport, type Plan } from "@/lib/csv-import";
+import { missingLocations, type AssetImport, type PartImport, type Plan, type TaskImport } from "@/lib/csv-import";
 import { adjustStock } from "@/lib/parts";
+import { nextFixedCycle } from "@/lib/schedule";
 import { flattenTree } from "@/lib/tree";
+import { refreshOpenPmWorkOrder, setMeterBaseline } from "@/lib/work-orders";
 
 /** Bulk imports run longer than an everyday save. */
 const IMPORT_TX = { maxWait: 10_000, timeout: 120_000 };
@@ -47,7 +49,10 @@ export async function runAssetImport(plan: Plan<AssetImport>, userId: string) {
       if (row.id) updated++;
       else created++;
       ids.set(row.id ?? `new:${row.line}`, asset.id);
-      if (meter !== undefined) await tx.meterReading.create({ data: { assetId: asset.id, value: meter, recordedById: userId, recordedAt: now } });
+      if (meter !== undefined) {
+        await tx.meterReading.create({ data: { assetId: asset.id, value: meter, recordedById: userId, recordedAt: now } });
+        await setMeterBaseline(tx, asset.id, meter);
+      }
     }
 
     // 3. Parents.
@@ -80,6 +85,31 @@ export async function runPartImport(plan: Plan<PartImport>, userId: string) {
           note: row.id ? "Count from CSV import" : "Starting stock (CSV import)",
           alert: false,
         });
+      }
+    }
+    return { created, updated, locationsCreated: 0 };
+  }, IMPORT_TX);
+}
+
+export async function runTaskImport(plan: Plan<TaskImport>) {
+  return db.$transaction(async (tx) => {
+    let created = 0;
+    let updated = 0;
+    for (const row of plan.rows) {
+      if (!row.data || row.action === "skip") continue;
+      if (row.id) {
+        const { assetId: _asset, ...data } = row.data;
+        const task = await tx.pmTask.findUniqueOrThrow({ where: { id: row.id } });
+        // As when a schedule is edited by hand: re-align a fixed calendar only if it changed.
+        const moved = +task.startDate !== +data.startDate || task.calendarEvery !== data.calendarEvery || task.calendarUnit !== data.calendarUnit;
+        const fixedCycle = !moved ? task.fixedCycle : task.lastDoneAt ? nextFixedCycle(data, -1, task.lastDoneAt) : 0;
+        await tx.pmTask.update({ where: { id: row.id }, data: { ...data, fixedCycle } });
+        await refreshOpenPmWorkOrder(tx, row.id);
+        updated++;
+      } else {
+        const asset = await tx.asset.findUniqueOrThrow({ where: { id: row.data.assetId }, select: { currentMeter: true } });
+        await tx.pmTask.create({ data: { ...row.data, startMeter: asset.currentMeter } });
+        created++;
       }
     }
     return { created, updated, locationsCreated: 0 };

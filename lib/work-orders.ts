@@ -96,6 +96,17 @@ export async function openPmWorkOrder(db: Db, taskId: string): Promise<WorkOrder
   return db.workOrder.findUniqueOrThrow({ where: { openForTaskId: taskId } });
 }
 
+/** Usage schedules added before the asset had a meter reading start counting from
+ *  its first one. Otherwise they'd count from 0 and be overdue straight away.
+ *  Call after recording a reading; later readings find nothing to set. */
+export async function setMeterBaseline(db: Db, assetId: string, value: number): Promise<void> {
+  if ((await db.meterReading.count({ where: { assetId } })) > 1) return;
+  const where = { assetId, usageEvery: { not: null }, startMeter: null, lastDoneMeter: null };
+  const tasks = await db.pmTask.findMany({ where, select: { id: true } });
+  await db.pmTask.updateMany({ where, data: { startMeter: value } });
+  for (const t of tasks) await refreshOpenPmWorkOrder(db, t.id);
+}
+
 /** After a PM schedule is edited, bring its not-yet-started work order in line
  *  (title, checklist, due date…). Started work orders are left alone. */
 export async function refreshOpenPmWorkOrder(db: Db, taskId: string): Promise<void> {

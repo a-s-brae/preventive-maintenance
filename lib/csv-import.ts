@@ -1,10 +1,13 @@
-// Bulk import of assets and parts from a spreadsheet (CSV). Pure: parsing,
+// Bulk import of assets, parts and PM schedules from a spreadsheet (CSV). Pure: parsing,
 // matching columns and planning what each row will do. lib/import-run.ts
 // applies a plan to the database.
 //
-// The columns are the same as the Export CSV files, so the easiest way to
-// bulk-edit is: export, change in Excel, import. Columns are matched by name
+// For assets and parts the columns are the same as the Export CSV files, so the
+// easiest way to bulk-edit is: export, change in Excel, import. Columns are matched by name
 // (any order, case and spacing ignored); unknown columns are ignored.
+import { parseChecklist, type ChecklistItem } from "@/lib/checklist";
+import { taskSchema, toDateInput } from "@/lib/forms";
+import type { IntervalUnit } from "@/lib/schedule";
 import { flattenTree, wouldCycle } from "@/lib/tree";
 
 export const MAX_IMPORT_ROWS = 2000;
@@ -130,7 +133,7 @@ function startPlan<F extends string>(
   if (table.length - 1 > MAX_IMPORT_ROWS) plan.errors.push(`The file has ${table.length - 1} rows; import at most ${MAX_IMPORT_ROWS} at a time.`);
   const [header, ...body] = table;
   const cols = matchColumns(header, aliases);
-  if (cols["name" as F] === undefined) plan.errors.push(`No "Name" column found. The first row must be the column names, e.g. ${Object.values<string[]>(aliases).map((a) => a[0]).slice(0, 4).join(", ")}.`);
+  if (cols["name" as F] === undefined) plan.errors.push(`No "${(aliases as Record<string, string[]>).name[0]}" column found. The first row must be the column names, e.g. ${Object.values<string[]>(aliases).map((a) => a[0]).slice(0, 4).join(", ")}.`);
   plan.columns = header.filter((_, i) => Object.values(cols).includes(i));
   plan.ignored = header.filter((h, i) => h && !Object.values(cols).includes(i) && !readOnly.some((r) => norm(r) === norm(h)));
   return { cols, body, plan };
@@ -397,6 +400,175 @@ export function planPartImport(table: string[][], existing: ExistingPart[]): Pla
       messages.push(`Note: stock count ${match.quantity} → ${data.quantity}`);
     }
     out.rows.push({ line, name, action: match ? "update" : "create", id: match?.id, data, messages });
+  });
+  return out;
+}
+
+// ─── PM schedules ────────────────────────────────────────────────────────────
+
+export const TASK_COLUMNS = {
+  name: ["Schedule", "PM", "PM schedule", "Title"],
+  asset: ["Asset", "Machine", "Equipment", "Asset name"],
+  assetTag: ["Asset tag", "Tag"],
+  calendarEvery: ["Every"],
+  calendarUnit: ["Unit", "Period"],
+  usageEvery: ["Every (meter)", "Meter interval"],
+  startDate: ["First due", "Start date"],
+  checklist: ["Checklist"],
+  instructions: ["Instructions"],
+  active: ["Active"],
+};
+const TASK_LABEL: Record<string, string> = {
+  title: "Schedule",
+  calendarEvery: "Every",
+  calendarUnit: "Unit",
+  usageEvery: "Every (meter)",
+  startDate: "First due",
+  instructions: "Instructions",
+};
+
+/** Fields not in the file are left out: defaults for a new schedule, unchanged on an existing one. */
+export interface TaskImport {
+  assetId: string;
+  title: string;
+  calendarEvery: number | null;
+  calendarUnit: IntervalUnit | null;
+  usageEvery: number | null;
+  startDate: Date;
+  checklist?: ChecklistItem[];
+  instructions?: string | null;
+  active?: boolean;
+}
+
+interface TaskAsset {
+  id: string;
+  name: string;
+  assetTag: string | null;
+  meterUnit: string | null;
+}
+
+interface ExistingTask {
+  id: string;
+  assetId: string;
+  title: string;
+  calendarEvery: number | null;
+  calendarUnit: IntervalUnit | null;
+  usageEvery: number | null;
+  startDate: Date;
+  checklist: unknown;
+  checklistTemplateId: string | null;
+}
+
+/** A date as "2027-01-04", or as Excel rewrites it: "1/4/2027", "1/4/27". Null if it isn't a real date. */
+export function readDate(raw: string): string | null {
+  const us = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(raw);
+  const iso = us ? `${us[3].padStart(4, "20")}-${us[1].padStart(2, "0")}-${us[2].padStart(2, "0")}` : raw;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const d = new Date(`${iso}T12:00:00Z`);
+  return !Number.isNaN(d.getTime()) && toDateInput(d) === iso ? iso : null;
+}
+
+/** One checklist item per line. "(pass/fail)" at the end makes it an inspection
+ *  result; other lines are tick boxes, unless the schedule already has an item
+ *  with that label (a reading keeps its limits). */
+function readChecklist(raw: string, existing: ChecklistItem[], messages: string[]): ChecklistItem[] {
+  const items = raw
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^\s*[•*-]\s*/, "").trim())
+    .filter(Boolean)
+    .map((l): ChecklistItem => {
+      const label = l.replace(/\s*\(pass\s*\/\s*fail\)$/i, "");
+      if (label !== l) return { label, type: "PASS_FAIL" };
+      return existing.find((e) => e.label.toLowerCase() === l.toLowerCase()) ?? { label, type: "CHECK" };
+    });
+  const valid = parseChecklist(items);
+  if (valid.length !== items.length) messages.push("A checklist item is empty or longer than 300 characters");
+  return valid;
+}
+
+export function planTaskImport(table: string[][], assets: TaskAsset[], existing: ExistingTask[], today = new Date()): Plan<TaskImport> {
+  const { cols, body, plan } = startPlan(table, TASK_COLUMNS, []);
+  const out = plan as Plan<TaskImport>;
+  if (!out.errors.length && cols.asset === undefined && cols.assetTag === undefined) out.errors.push('No "Asset" column found. It says which machine each schedule is for (its name or asset tag).');
+  if (out.errors.length) return out;
+
+  const seen = new Map<string, number>();
+  body.forEach((cells, i) => {
+    const line = i + 2;
+    const get = (f: keyof typeof TASK_COLUMNS) => (cols[f] === undefined ? undefined : (cells[cols[f]!] ?? ""));
+    const messages: string[] = [];
+    const title = get("name") ?? "";
+    const tag = get("assetTag");
+    const ref = tag || get("asset") || "";
+    const name = `${get("asset") || tag || "(no asset)"} — ${title || "(no name)"}`;
+    const skip = () => out.rows.push({ line, name, action: "skip", messages });
+    if (!title) messages.push(`${TASK_COLUMNS.name[0]} is empty`);
+    if (!ref) messages.push("Asset is empty");
+    if (messages.length) return skip();
+
+    // The asset: by tag, else by name.
+    const l = ref.toLowerCase();
+    const tagged = assets.filter((a) => a.assetTag?.toLowerCase() === l);
+    const found = tagged.length || tag ? tagged : assets.filter((a) => a.name.toLowerCase() === l);
+    if (found.length !== 1) {
+      messages.push(found.length ? `${found.length} assets are called "${ref}" — add an Asset tag column to say which one` : `Asset "${ref}" not found — import the equipment first`);
+      return skip();
+    }
+    const asset = found[0];
+
+    const key = `${asset.id} ${title.toLowerCase()}`;
+    const first = seen.get(key);
+    if (first) messages.push(`This schedule is also on line ${first}`);
+    else seen.set(key, line);
+    const same = existing.filter((t) => t.assetId === asset.id && t.title.toLowerCase() === title.toLowerCase());
+    if (same.length > 1) messages.push(`${asset.name} already has ${same.length} schedules called "${title}" — rename one first`);
+    const match = same[0];
+
+    // Columns not in the file keep what an existing schedule has.
+    const value = (f: "calendarEvery" | "calendarUnit" | "usageEvery") => get(f) ?? String(match?.[f] ?? "");
+    const rawDate = get("startDate");
+    const date = rawDate ? readDate(rawDate) : null;
+    const calendarEvery = value("calendarEvery");
+    if (rawDate && !date) messages.push(`First due "${rawDate}" isn't a date — use 2027-01-31 or 1/31/2027`);
+    else if (!rawDate && calendarEvery && !match) messages.push("First due is empty");
+    const parsed = taskSchema.safeParse({
+      title,
+      instructions: get("instructions"),
+      calendarEvery,
+      calendarUnit: value("calendarUnit").toUpperCase().replace(/S$/, ""),
+      usageEvery: value("usageEvery").replace(/,/g, ""),
+      startDate: date ?? toDateInput(match?.startDate ?? today),
+      active: "on",
+    });
+    if (!parsed.success) for (const e of parsed.error.issues) messages.push(`${TASK_LABEL[String(e.path[0])] ?? e.path[0]}: ${e.message}`);
+    if (parsed.data?.usageEvery && !asset.meterUnit) messages.push(`${asset.name} has no meter unit — set one (hours, miles…) on the asset first`);
+
+    const rawChecklist = get("checklist");
+    const checklist = rawChecklist === undefined ? undefined : readChecklist(rawChecklist, parseChecklist(match?.checklist), messages);
+    if (messages.length || !parsed.data) return skip();
+
+    const t = parsed.data;
+    const active = readYesNo(get("active"));
+    if (match?.checklistTemplateId && checklist) messages.push("Note: checklist left alone — it comes from a checklist template");
+    if (active === false) messages.push("Note: paused — makes no work orders until you turn it on");
+    out.rows.push({
+      line,
+      name,
+      action: match ? "update" : "create",
+      id: match?.id,
+      messages,
+      data: {
+        assetId: asset.id,
+        title: t.title,
+        calendarEvery: t.calendarEvery ?? null,
+        calendarUnit: t.calendarUnit ?? null,
+        usageEvery: t.usageEvery ?? null,
+        startDate: t.startDate,
+        ...(checklist && !match?.checklistTemplateId && { checklist }),
+        ...(cols.instructions !== undefined && { instructions: t.instructions ?? null }),
+        ...(active !== undefined && { active }),
+      },
+    });
   });
   return out;
 }

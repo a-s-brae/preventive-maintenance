@@ -36,14 +36,14 @@ import {
   workOrderSchema,
   type FormState,
 } from "@/lib/forms";
-import { MAX_IMPORT_BYTES, missingLocations, parseCsv, planAssetImport, planPartImport, summarizePlan } from "@/lib/csv-import";
-import { runAssetImport, runPartImport } from "@/lib/import-run";
+import { MAX_IMPORT_BYTES, missingLocations, parseCsv, planAssetImport, planPartImport, planTaskImport, summarizePlan } from "@/lib/csv-import";
+import { runAssetImport, runPartImport, runTaskImport } from "@/lib/import-run";
 import { adminIds, notify } from "@/lib/notify";
 import { ASSIGNABLE } from "@/lib/queries";
 import { loadSampleData } from "@/lib/sample-data";
 import { nextFixedCycle } from "@/lib/schedule";
 import { wouldCycle } from "@/lib/tree";
-import { followUpFor, openPmWorkOrder, refreshOpenPmWorkOrder, syncPmWorkOrders, woNumber } from "@/lib/work-orders";
+import { followUpFor, openPmWorkOrder, refreshOpenPmWorkOrder, setMeterBaseline, syncPmWorkOrders, woNumber } from "@/lib/work-orders";
 import { requestNumber } from "@/lib/downtime";
 
 const fields = (fd: FormData) => Object.fromEntries(fd.entries());
@@ -130,6 +130,7 @@ async function applyMeterReading(tx: Tx, assetId: string, value: number, userId:
   }
   await tx.meterReading.create({ data: { assetId, value, recordedById: userId, recordedAt: at } });
   await tx.asset.update({ where: { id: assetId }, data: { currentMeter: value, meterUpdatedAt: at } });
+  await setMeterBaseline(tx, assetId, value);
 }
 
 class MeterError extends Error {}
@@ -933,7 +934,7 @@ export async function markAllNotificationsRead() {
 
 // ─── CSV import ─────────────────────────────────────────────────────────────
 
-export type ImportKind = "assets" | "parts";
+export type ImportKind = "assets" | "parts" | "schedules";
 
 async function planImport(kind: ImportKind, text: string) {
   if (text.length > MAX_IMPORT_BYTES) return { plan: null, error: "That file is too big — import up to 2 MB at a time." };
@@ -944,10 +945,21 @@ async function planImport(kind: ImportKind, text: string) {
       db.location.findMany({ select: { id: true, name: true, parentId: true } }),
     ]);
     const plan = planAssetImport(table, assets);
-    return { plan, newLocations: missingLocations(plan, locations).map((p) => p.join(" › ")) };
+    return { plan, newLocations: missingLocations(plan, locations).map((p) => p.join(" › ")), run: (userId: string) => runAssetImport(plan, userId) };
+  }
+  if (kind === "schedules") {
+    const [assets, tasks] = await Promise.all([db.asset.findMany({ select: { id: true, name: true, assetTag: true, meterUnit: true } }), db.pmTask.findMany()]);
+    const plan = planTaskImport(table, assets, tasks);
+    const run = async () => {
+      const result = await runTaskImport(plan);
+      await syncPmWorkOrders(db);
+      return result;
+    };
+    return { plan, newLocations: [], run };
   }
   const parts = await db.part.findMany({ select: { id: true, name: true, partNumber: true, quantity: true } });
-  return { plan: planPartImport(table, parts), newLocations: [] };
+  const plan = planPartImport(table, parts);
+  return { plan, newLocations: [], run: (userId: string) => runPartImport(plan, userId) };
 }
 
 export type ImportPreview = {
@@ -978,11 +990,11 @@ export async function previewImport(kind: ImportKind, text: string): Promise<Imp
 /** Import a CSV file: the rows the preview showed as create / update. */
 export async function runImport(kind: ImportKind, text: string): Promise<{ error?: string; created?: number; updated?: number; locationsCreated?: number }> {
   const user = await requirePermission("manage");
-  const { plan, error } = await planImport(kind, text);
+  const { plan, error, run } = await planImport(kind, text);
   if (!plan) return { error };
   if (plan.errors.length) return { error: plan.errors[0] };
   try {
-    const result = kind === "assets" ? await runAssetImport(plan, user.id) : await runPartImport(plan, user.id);
+    const result = await run(user.id);
     revalidatePath("/", "layout");
     return result;
   } catch (e) {

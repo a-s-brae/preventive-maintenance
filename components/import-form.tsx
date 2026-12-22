@@ -21,7 +21,7 @@ export function ImportForm({ kind, preview, run, listHref }: { kind: ImportKind;
   const [done, setDone] = useState<Awaited<ReturnType<Run>> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const noun = kind === "assets" ? "asset" : "part";
+  const noun = kind.slice(0, -1);
 
   const pick = (f: File | undefined) => {
     setResult(null);
@@ -60,7 +60,7 @@ export function ImportForm({ kind, preview, run, listHref }: { kind: ImportKind;
         </p>
         <div className="flex gap-2">
           <Link href={listHref} className="btn-primary">
-            Go to {kind}
+            Go to {kind === "schedules" ? "PM schedules" : kind}
           </Link>
           <button type="button" className="btn-secondary" onClick={() => pick(undefined)}>
             Import another file

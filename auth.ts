@@ -10,6 +10,7 @@ import { isAllowedEmail } from "@/lib/email-domains";
 import { notifyNewPerson } from "@/lib/notify";
 import { can, type Permission } from "@/lib/permissions";
 import { verifyAgainstDecoy, verifyPassword } from "@/lib/passwords";
+import { inviteKey } from "@/lib/invites";
 import { clientIp, emailKey, ipKey, isLimited, WINDOW_MINUTES } from "@/lib/sign-in-limits";
 import { loginHref } from "@/lib/sign-in";
 import { passwordMatches, teamPassword } from "@/lib/team-password";
@@ -83,7 +84,8 @@ export type PasswordSignIn = { ok: true } | { error: "email" | "password" | "dea
  *
  *  Switch-over: while TEAM_PASSWORD is still set, an account that has no
  *  password of its own yet also accepts the team password, so people (and the
- *  admin setting everyone up) can get in to set one. Remove TEAM_PASSWORD once
+ *  admin setting everyone up) can get in to set one. Not an account with an
+ *  invite out: only the emailed link opens that. Remove TEAM_PASSWORD once
  *  everyone has their own. */
 export async function signInWithPassword(rawEmail: string, password: string): Promise<PasswordSignIn> {
   const email = rawEmail.trim().toLowerCase();
@@ -106,7 +108,7 @@ export async function signInWithPassword(rawEmail: string, password: string): Pr
   const team = teamPassword();
   const ok = user?.password
     ? await verifyPassword(password, user.password.hash)
-    : user && team
+    : user && team && !(await db.verificationToken.count({ where: { identifier: inviteKey(user.id) } }))
       ? passwordMatches(password, team)
       : await verifyAgainstDecoy(password);
   if (!user || !ok) {
@@ -119,11 +121,16 @@ export async function signInWithPassword(rawEmail: string, password: string): Pr
   if (!user.active) return { error: "deactivated" };
   // Right password: this wasn't a miss, and earlier misses on this email stop counting.
   await db.signInFailure.deleteMany({ where: { OR: [{ key: keys.email }, { id: attempt.id }] } });
+  await startSession(user.id);
+  return { ok: true };
+}
+
+/** Sign this browser in as someone. Only after checking it's them. */
+export async function startSession(userId: string) {
   const sessionToken = randomBytes(32).toString("base64url");
   const expires = new Date(Date.now() + SESSION_DAYS * 86_400_000);
-  await db.session.create({ data: { sessionToken, userId: user.id, expires } });
+  await db.session.create({ data: { sessionToken, userId, expires } });
   (await cookies()).set(SESSION_COOKIE, sessionToken, { httpOnly: true, sameSite: "lax", path: "/", secure: secureCookies, expires });
-  return { ok: true };
 }
 
 /** Sign this person out everywhere except the browser making this request.

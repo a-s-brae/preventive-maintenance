@@ -135,8 +135,10 @@ stay on and awake for others to use it.
 Everyone signs in with their work email and their own password. Passwords are
 stored as salted scrypt hashes in their own table, never with the user record.
 
-- **Adding someone:** People → *Add a person*, with a starting password. Tell them
-  the password; they change it on **Account** (click their name in the sidebar).
+- **Adding someone:** People → *Add a person*. Where email is set up, *Email an
+  invite* sends them a link to choose their own password; it works once, for 7
+  days, and can be sent again from their row. Or set a starting password and tell
+  them; they change it on **Account** (click their name in the sidebar).
 - **Forgotten password:** an admin sets a new one on their row on People. Setting
   someone's password signs them out everywhere.
 - **Leaving:** untick *Active* on People. That signs them out everywhere and
@@ -175,6 +177,7 @@ the new folder in `prisma/migrations/`.
 ```
 app/
   login/                  password sign-in (+ email link where email is set up)
+  invite/                 choose a password from an emailed invite
   (app)/account/          change your own password
   (app)/                  everything behind sign-in
     page.tsx              dashboard: KPI tiles, trend and equipment charts, what needs attention

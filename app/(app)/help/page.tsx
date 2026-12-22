@@ -360,7 +360,7 @@ function staffSections(admin: boolean): Section[] {
               ["Equipment", "add machines one by one, or import a list from Excel (Equipment → More → Import).", "/assets"],
               ["PM schedules", "on each machine's page: what to do, how often, and its checklist. Reuse checklists with templates.", "/pm"],
               ["Parts", "optional: the spares you keep, with low-stock levels.", "/parts"],
-              ["People", "add your team, each with a role and a starting password.", "/people"],
+              ["People", "add your team, each with a role. Email them an invite, or set a starting password.", "/people"],
               ["QR labels", "print and stick them on machines so anyone can report a problem.", "/print/labels"],
             ].map(([what, text, href], i) => (
               <li key={what} className="flex gap-3">

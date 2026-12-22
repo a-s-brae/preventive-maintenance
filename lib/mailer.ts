@@ -3,7 +3,10 @@
 
 export const emailConfigured = () => !!process.env.AUTH_RESEND_KEY;
 
-export async function sendEmail(msg: { to: string; subject: string; html: string; text: string }): Promise<{ sent: boolean; error?: string }> {
+/** Escape text for an email's HTML. */
+export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+export async function sendEmail(msg: { to: string; reply_to?: string; subject: string; html: string; text: string }): Promise<{ sent: boolean; error?: string }> {
   const key = process.env.AUTH_RESEND_KEY;
   if (!key) return { sent: false, error: "Email isn't set up (no AUTH_RESEND_KEY)" };
   const res = await fetch("https://api.resend.com/emails", {

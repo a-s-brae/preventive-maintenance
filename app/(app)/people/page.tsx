@@ -2,10 +2,12 @@ import Link from "@/components/link";
 import type { Role } from "@prisma/client";
 import { requirePermission } from "@/auth";
 import { db } from "@/lib/db";
-import { addPerson, sendDigestNow, setPersonPassword, updatePerson } from "@/lib/actions";
+import { addPerson, invitePerson, sendDigestNow, setPersonPassword, updatePerson } from "@/lib/actions";
+import { formatDate } from "@/lib/forms";
+import { inviteExpiries } from "@/lib/invites";
 import { emailConfigured } from "@/lib/mailer";
 import { ROLE_HELP, ROLE_LABEL } from "@/lib/permissions";
-import { AddPersonForm, SetPasswordForm } from "@/components/password-forms";
+import { AddPersonForm, InviteForm, SetPasswordForm } from "@/components/password-forms";
 import { Avatar, displayName } from "@/components/avatar";
 import { Icon } from "@/components/icons";
 import { PersonForm } from "@/components/person-form";
@@ -17,13 +19,14 @@ export const dynamic = "force-dynamic";
 export default async function PeoplePage({
   searchParams,
 }: {
-  searchParams: Promise<{ sent?: string; skipped?: string; error?: string; added?: string; passwordSet?: string }>;
+  searchParams: Promise<{ sent?: string; skipped?: string; error?: string; added?: string; invited?: string; passwordSet?: string }>;
 }) {
   const me = await requirePermission("people");
   const sp = await searchParams;
-  const [people, passwords] = await Promise.all([
+  const [people, passwords, invites] = await Promise.all([
     db.user.findMany({ orderBy: [{ active: "desc" }, { role: "asc" }, { email: "asc" }] }),
     db.password.findMany({ select: { userId: true } }),
+    inviteExpiries(),
   ]);
   const hasPassword = new Set(passwords.map((p) => p.userId));
   return (
@@ -33,9 +36,9 @@ export default async function PeoplePage({
         Everyone who can sign in appears here, each with their own password. New people start as <strong>Requesters</strong> —
         make maintenance staff Technicians, and supervisors Admins. Open a person to change them or set their password.
       </p>
-      {(sp.added || sp.passwordSet) && (
+      {(sp.added || sp.invited || sp.passwordSet) && (
         <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 ring-1 ring-emerald-200">
-          {sp.added ? "Added. Give them their starting password; they can change it on their Account page." : "Password saved. They've been signed out everywhere else."}
+          {sp.invited ? "Invite sent. The link in it works for 7 days." : sp.added ? "Added. Give them their starting password; they can change it on their Account page." : "Password saved. They've been signed out everywhere else."}
         </p>
       )}
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
@@ -53,6 +56,8 @@ export default async function PeoplePage({
           {people.map((p) => {
             // Signed in lately and still a requester: probably waiting for a role.
             const isNew = p.active && p.role === "REQUESTER" && p.createdAt.getTime() > Date.now() - 14 * 86_400_000;
+            const expires = invites.get(p.id);
+            const invite = !expires ? null : expires > new Date() ? `Invited, link works until ${formatDate(expires)}` : "Invite expired";
             return (
               <details key={p.id} className="group">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-lg py-2 [&::-webkit-details-marker]:hidden">
@@ -70,13 +75,14 @@ export default async function PeoplePage({
                     {!p.active ? (
                       <span className="block text-xs text-neutral-500">Inactive</span>
                     ) : (
-                      !hasPassword.has(p.id) && <span className="block text-xs text-amber-800">No password yet</span>
+                      !hasPassword.has(p.id) && <span className="block text-xs text-amber-800">{invite ? invite.split(",")[0] : "No password yet"}</span>
                     )}
                   </span>
                   <Icon name="chevronRight" className="size-4 text-neutral-500 transition-transform motion-reduce:transition-none group-open:rotate-90" />
                 </summary>
                 <div className="space-y-5 pt-2 pb-5 sm:pl-11">
                   <PersonForm action={updatePerson.bind(null, p.id)} person={p} />
+                  {!hasPassword.has(p.id) && p.active && emailConfigured() && <InviteForm action={invitePerson.bind(null, p.id)} status={invite && `${invite}.`} />}
                   <SetPasswordForm action={setPersonPassword.bind(null, p.id)} hasPassword={hasPassword.has(p.id)} />
                 </div>
               </details>
@@ -87,7 +93,7 @@ export default async function PeoplePage({
 
       <div className="mt-6">
         <Card title="Add a person">
-          <AddPersonForm action={addPerson} />
+          <AddPersonForm action={addPerson} canInvite={emailConfigured()} />
         </Card>
       </div>
 

@@ -3,7 +3,7 @@
 // previewed and tested; sendDigests() gathers the data and sends.
 import type { Role } from "@prisma/client";
 import { db } from "@/lib/db";
-import { emailConfigured, sendEmail } from "@/lib/mailer";
+import { emailConfigured, esc, sendEmail } from "@/lib/mailer";
 import { stockStatus } from "@/lib/parts";
 import { getOpenWorkOrders } from "@/lib/queries";
 import { woNumber } from "@/lib/work-orders";
@@ -26,7 +26,6 @@ export interface DigestInput {
   summary?: { overdue: number; down: string[]; pendingRequests: number; lowStock: string[] };
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** The email for one person, or null if there's nothing worth sending. */
 export function buildDigest(d: DigestInput): { subject: string; html: string; text: string } | null {

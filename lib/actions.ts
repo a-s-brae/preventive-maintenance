@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { Prisma, Role } from "@prisma/client";
-import { endOtherSessions, requirePermission, requireUser } from "@/auth";
+import { ORG_NAME } from "@/app/print/print-parts";
+import { endOtherSessions, requirePermission, requireUser, startSession } from "@/auth";
 import { db } from "@/lib/db";
 import { isAllowedEmail } from "@/lib/email-domains";
 import { hashPassword, verifyPassword } from "@/lib/passwords";
@@ -38,6 +39,7 @@ import {
 } from "@/lib/forms";
 import { MAX_IMPORT_BYTES, missingLocations, parseCsv, planAssetImport, planPartImport, planTaskImport, summarizePlan } from "@/lib/csv-import";
 import { runAssetImport, runPartImport, runTaskImport } from "@/lib/import-run";
+import { findInvite, inviteKey, redeemInvite, sendInvite } from "@/lib/invites";
 import { adminIds, notify } from "@/lib/notify";
 import { ASSIGNABLE } from "@/lib/queries";
 import { loadSampleData } from "@/lib/sample-data";
@@ -798,15 +800,32 @@ export async function updatePerson(userId: string, _prev: FormState, fd: FormDat
   return {};
 }
 
-/** Add someone with a starting password, which the admin passes on to them
- *  and they change on their Account page. */
+/** Add someone, with an emailed invite to choose their own password, or with a
+ *  starting password that the admin passes on to them. */
 export async function addPerson(_prev: FormState, fd: FormData): Promise<FormState> {
-  await requirePermission("people");
+  const me = await requirePermission("people");
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   if (!isAllowedEmail(email)) return { error: "Use a company email address." };
   const role = String(fd.get("role") ?? "");
   if (role !== "ADMIN" && role !== "TECH" && role !== "REQUESTER") return { error: "Pick a role" };
   const name = String(fd.get("name") ?? "").trim().slice(0, 100) || null;
+  if (fd.get("how") === "invite") {
+    let user;
+    try {
+      user = await db.user.create({ data: { email, name, role } });
+    } catch (e) {
+      if (isUniqueViolation(e)) return { error: "That person is already here. Open their row above to invite them or set their password." };
+      throw e;
+    }
+    const sent = await sendInvite(user, { name: me.name || me.email, email: me.email }, await appUrl(), ORG_NAME);
+    if (sent.error) {
+      // Not added after all, so fixing the problem and trying again just works.
+      await db.user.delete({ where: { id: user.id } });
+      return sent;
+    }
+    revalidatePath("/people");
+    redirect("/people?invited=1");
+  }
   const password = String(fd.get("password") ?? "");
   const problem = passwordProblem(password);
   if (problem) return { error: `Starting password: ${problem}` };
@@ -821,6 +840,32 @@ export async function addPerson(_prev: FormState, fd: FormData): Promise<FormSta
   redirect("/people?added=1");
 }
 
+/** Email an invite (again) to someone who has no password yet. */
+export async function invitePerson(userId: string, _prev: FormState, _fd: FormData): Promise<FormState> {
+  const me = await requirePermission("people");
+  const person = await db.user.findUniqueOrThrow({ where: { id: userId }, include: { password: { select: { userId: true } } } });
+  if (person.password) return { error: "They already have a password. Reset it below if they've forgotten it." };
+  if (!person.active) return { error: "Make them active first." };
+  const sent = await sendInvite(person, { name: me.name || me.email, email: me.email }, await appUrl(), ORG_NAME);
+  if (sent.error) return sent;
+  revalidatePath("/people");
+  redirect("/people?invited=1");
+}
+
+/** From an invite link: choose a password and go straight in. No one is signed
+ *  in here; the link's token is what proves who this is. */
+export async function acceptInvite(token: string, _prev: FormState, fd: FormData): Promise<FormState> {
+  const user = await findInvite(token);
+  if (!user) return { error: "This invite has expired or was already used. Ask your admin for a new one." };
+  const password = String(fd.get("password") ?? "");
+  const problem = passwordProblem(password);
+  if (problem) return { error: problem };
+  if (password !== String(fd.get("confirm") ?? "")) return { error: "The two passwords don't match." };
+  if (!(await redeemInvite(token, user.id, await hashPassword(password)))) return { error: "This invite was already used. Sign in with your password instead." };
+  await startSession(user.id);
+  redirect("/");
+}
+
 /** An admin sets (or resets) someone's password. They're signed out everywhere,
  *  so the old password, and anyone still using it, stops working. */
 export async function setPersonPassword(userId: string, _prev: FormState, fd: FormData): Promise<FormState> {
@@ -830,6 +875,7 @@ export async function setPersonPassword(userId: string, _prev: FormState, fd: Fo
   if (problem) return { error: problem };
   const hash = await hashPassword(password);
   await db.password.upsert({ where: { userId }, create: { userId, hash }, update: { hash } });
+  await db.verificationToken.deleteMany({ where: { identifier: inviteKey(userId) } });
   if (userId !== me.id) await db.session.deleteMany({ where: { userId } });
   else await endOtherSessions(me.id);
   // A new password also lifts any wait from wrong guesses.
@@ -852,6 +898,7 @@ export async function changeMyPassword(_prev: FormState, fd: FormData): Promise<
   if (password !== String(fd.get("confirm") ?? "")) return { error: "The two new passwords don't match." };
   const hash = await hashPassword(password);
   await db.password.upsert({ where: { userId: me.id }, create: { userId: me.id, hash }, update: { hash } });
+  await db.verificationToken.deleteMany({ where: { identifier: inviteKey(me.id) } });
   await endOtherSessions(me.id);
   redirect("/account?changed=1");
 }

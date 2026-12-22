@@ -152,6 +152,52 @@
   }
 }
 
+/* A menu grows out of the button above its right edge. From the keyboard it's instant. */
+.menu {
+  transform-origin: top right;
+  transition:
+    scale 150ms var(--ease-out),
+    opacity 150ms var(--ease-out),
+    display 150ms allow-discrete;
+}
+.menu[hidden] {
+  scale: 0.97;
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: 100ms;
+}
+:focus-visible + .menu,
+.menu:has(:focus-visible) {
+  transition: none;
+}
+
+/* Things that appear once: the welcome window and the tour. */
+.fade-in {
+  transition: opacity 200ms var(--ease-out);
+}
+.pop-in {
+  transition: scale 200ms var(--ease-out);
+}
+/* The tour moving on to its next stop (not while it follows a scroll). */
+.tour-glide {
+  transition:
+    transform 200ms var(--ease-out),
+    top 200ms var(--ease-out),
+    left 200ms var(--ease-out),
+    width 200ms var(--ease-out),
+    height 200ms var(--ease-out);
+}
+@starting-style {
+  .menu:not([hidden]),
+  .pop-in {
+    scale: 0.97;
+  }
+  .menu:not([hidden]),
+  .fade-in {
+    opacity: 0;
+  }
+}
+
 /* The next page is on its way. Quick pages arrive before it shows. */
 .loading-bar {
   position: fixed;
@@ -196,6 +242,20 @@
     .drawer[open] {
       translate: none;
       opacity: 0;
+    }
+  }
+  .menu,
+  .menu[hidden] {
+    scale: none;
+  }
+  .pop-in,
+  .tour-glide {
+    transition: none;
+  }
+  @starting-style {
+    .menu:not([hidden]),
+    .pop-in {
+      scale: none;
     }
   }
   .loading-bar {

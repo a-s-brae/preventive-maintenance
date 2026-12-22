@@ -41,7 +41,7 @@ export function MoreMenu({ items, label = "More" }: { items: MenuItem[]; label?:
           <path fillRule="evenodd" d="M5.2 7.2a.75.75 0 0 1 1.06.02L10 11.1l3.74-3.88a.75.75 0 1 1 1.08 1.04l-4.28 4.44a.75.75 0 0 1-1.08 0L5.18 8.26a.75.75 0 0 1 .02-1.06z" clipRule="evenodd" />
         </svg>
       </button>
-      <div role="menu" hidden={!open} className="absolute right-0 z-30 mt-1 w-56 overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-neutral-200">
+      <div role="menu" hidden={!open} className="menu absolute right-0 z-30 mt-1 w-56 overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-neutral-200">
         {items.map((item) =>
           item.newTab || item.download ? (
             <a

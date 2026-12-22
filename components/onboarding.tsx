@@ -187,7 +187,7 @@ export function Welcome({ role, user, onDone }: { role: Role; user: { id: string
   const last = i === slides.length - 1;
   useEffect(() => primary.current?.focus(), [i]);
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 p-4">
+    <div className="fade-in fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 p-4">
       <div
         role="dialog"
         aria-modal="true"
@@ -196,7 +196,7 @@ export function Welcome({ role, user, onDone }: { role: Role; user: { id: string
           if (e.key === "Escape") onDone(false);
           trapTab(e);
         }}
-        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
+        className="pop-in flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
       >
         <div className="flex items-center justify-between px-6 pt-5 text-xs text-neutral-500">
           <span>
@@ -215,7 +215,7 @@ export function Welcome({ role, user, onDone }: { role: Role; user: { id: string
         <div className="flex items-center justify-between gap-3 border-t border-neutral-200/70 px-6 py-4">
           <div className="flex gap-1.5" aria-hidden="true">
             {slides.map((_, n) => (
-              <span key={n} className={`h-1.5 rounded-full transition-all ${n === i ? "w-5 bg-ink" : "w-1.5 bg-neutral-300"}`} />
+              <span key={n} className={`h-1.5 rounded-full transition-[width,background-color] motion-reduce:transition-none ${n === i ? "w-5 bg-ink" : "w-1.5 bg-neutral-300"}`} />
             ))}
           </div>
           <div className="flex gap-2">
@@ -354,22 +354,30 @@ export function Tour({ steps: allSteps, onClose }: { steps: TourStep[]; onClose:
   // Only the stops that are on screen now.
   const [steps] = useState(() => allSteps.filter((s) => shownTarget(s.target)));
   const [i, setI] = useState(0);
-  const [rect, setRect] = useState<DOMRect | null>(null);
+  // Where the stop is. It glides from one stop to the next, but sticks to the page while that scrolls.
+  const [{ rect, glide }, setSpot] = useState<{ rect: DOMRect | null; glide: boolean }>({ rect: null, glide: false });
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const card = useRef<HTMLDivElement>(null);
   const primary = useRef<HTMLButtonElement>(null);
   const step = steps[i];
 
-  const measure = useCallback(() => {
-    const el = step && shownTarget(step.target);
-    setRect(el ? el.getBoundingClientRect() : null);
-  }, [step]);
+  const measure = useCallback(
+    (newStop: boolean) => {
+      const el = step && shownTarget(step.target);
+      const next = el ? el.getBoundingClientRect() : null;
+      setSpot((was) => {
+        const same = was.rect && next && (["top", "left", "width", "height"] as const).every((k) => was.rect![k] === next[k]);
+        return same ? was : { rect: next, glide: newStop && was.rect !== null };
+      });
+    },
+    [step],
+  );
 
   // Bring the stop into view, then measure it.
   useLayoutEffect(() => {
     const el = step && shownTarget(step.target);
     el?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    measure();
+    measure(true);
     primary.current?.focus();
   }, [step, measure]);
 
@@ -377,7 +385,7 @@ export function Tour({ steps: allSteps, onClose }: { steps: TourStep[]; onClose:
     let frame = 0;
     const later = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(measure);
+      frame = requestAnimationFrame(() => measure(false));
     };
     window.addEventListener("resize", later);
     window.addEventListener("scroll", later, true);
@@ -420,11 +428,11 @@ export function Tour({ steps: allSteps, onClose }: { steps: TourStep[]; onClose:
   const last = i === steps.length - 1;
 
   return createPortal(
-    <div className="fixed inset-0 z-[60]" onKeyDown={(e) => e.key === "Escape" && onClose(false)}>
+    <div className="fade-in fixed inset-0 z-[60]" onKeyDown={(e) => e.key === "Escape" && onClose(false)}>
       {/* Dims everything but the stop, and keeps clicks off the page meanwhile. */}
       <div className="absolute inset-0" />
       <div
-        className="pointer-events-none fixed rounded-xl ring-2 ring-white/80 transition-all duration-300"
+        className={`pointer-events-none fixed rounded-xl ring-2 ring-white/80 ${glide ? "tour-glide" : ""}`}
         style={
           rect
             ? {
@@ -444,8 +452,8 @@ export function Tour({ steps: allSteps, onClose }: { steps: TourStep[]; onClose:
         aria-labelledby="tour-title"
         aria-describedby="tour-body"
         onKeyDown={trapTab}
-        className="fixed w-[min(340px,calc(100vw-32px))] rounded-2xl bg-white p-5 shadow-xl ring-1 ring-neutral-200 transition-[top,left] duration-300"
-        style={pos ?? { top: -9999, left: -9999 }}
+        className={`fixed top-0 left-0 w-[min(340px,calc(100vw-32px))] rounded-2xl bg-white p-5 shadow-xl ring-1 ring-neutral-200 ${glide ? "tour-glide" : ""}`}
+        style={{ transform: pos ? `translate(${Math.round(pos.left)}px, ${Math.round(pos.top)}px)` : "translate(-9999px, -9999px)" }}
       >
         <div className="mb-1 flex items-center justify-between text-xs text-neutral-500">
           <span>

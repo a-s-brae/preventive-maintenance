@@ -73,7 +73,7 @@ export default async function PeoplePage({
                       !hasPassword.has(p.id) && <span className="block text-xs text-amber-800">No password yet</span>
                     )}
                   </span>
-                  <Icon name="chevronRight" className="size-4 text-neutral-500 transition-transform group-open:rotate-90" />
+                  <Icon name="chevronRight" className="size-4 text-neutral-500 transition-transform motion-reduce:transition-none group-open:rotate-90" />
                 </summary>
                 <div className="space-y-5 pt-2 pb-5 sm:pl-11">
                   <PersonForm action={updatePerson.bind(null, p.id)} person={p} />

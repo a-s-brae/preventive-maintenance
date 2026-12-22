@@ -51,7 +51,7 @@ export function SetupCard({ steps }: { steps: SetupStep[] }) {
         aria-valuemax={p.total}
         aria-valuenow={p.done}
       >
-        <div className="h-full rounded-full bg-accent-500 transition-[width]" style={{ width: `${(p.done / Math.max(1, p.total)) * 100}%` }} />
+        <div className="h-full rounded-full bg-accent-500 transition-[width] motion-reduce:transition-none" style={{ width: `${(p.done / Math.max(1, p.total)) * 100}%` }} />
       </div>
       <ol className="divide-y divide-neutral-200/70">
         {steps.map((s, n) => (

@@ -405,7 +405,7 @@ function NewMenu({ admin }: { admin: boolean }) {
         <Icon name="plus" className="size-4" />
         <span className="hidden sm:inline">New</span>
       </button>
-      <div role="menu" hidden={!open} className="absolute right-0 z-50 mt-1 w-52 overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-neutral-200">
+      <div role="menu" hidden={!open} className="menu absolute right-0 z-50 mt-1 w-52 overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-neutral-200">
         {items.map((item) => (
           <Link key={item.href} role="menuitem" href={item.href} onClick={() => setOpen(false)} className="block px-3 py-2 text-sm text-ink hover:bg-neutral-50">
             {item.label}

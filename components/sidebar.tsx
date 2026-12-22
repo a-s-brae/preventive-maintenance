@@ -161,7 +161,7 @@ export function Sidebar({
                             aria-label={`${open ? "Hide" : "Show"} ${item.label} pages`}
                             className="flex h-8 w-6 shrink-0 items-center justify-center rounded-l-lg text-neutral-400 hover:text-ink"
                           >
-                            <Icon name="chevronRight" className={`size-3.5 transition-transform ${open ? "rotate-90" : ""}`} />
+                            <Icon name="chevronRight" className={`size-3.5 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
                           </button>
                         ) : (
                           <span className="w-6 shrink-0" />

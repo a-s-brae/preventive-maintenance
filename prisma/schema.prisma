@@ -379,16 +379,21 @@ model Attachment {
   uploadedById String?
   uploadedBy   User?           @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
   createdAt    DateTime        @default(now())
-  data         AttachmentData?
+  /// The file itself, in pieces of PIECE_BYTES (lib/files.ts). While they're still
+  /// arriving it has no work order or asset, so it shows up nowhere.
+  data         AttachmentData[]
 
   @@index([workOrderId])
   @@index([assetId])
 }
 
 model AttachmentData {
-  attachmentId String     @id
+  attachmentId String
+  part         Int        @default(0)
   attachment   Attachment @relation(fields: [attachmentId], references: [id], onDelete: Cascade)
   bytes        Bytes
+
+  @@id([attachmentId, part])
 }
 
 // ─── Auth.js (magic-link sign-in) ────────────────────────────────────────────

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { MAX_BYTES } from "@/lib/files";
+import { ALLOWED_TYPES, fileType, MAX_BYTES, PIECE_BYTES } from "@/lib/files";
 
 /** Longest side, in pixels, that photos are shrunk to before uploading. */
 const MAX_SIDE = 1600;
@@ -23,7 +23,34 @@ async function shrinkImage(file: File): Promise<File> {
   return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
 }
 
-export function UploadButton({ target }: { target: { workOrderId: string } | { assetId: string } }) {
+type Target = { workOrderId: string } | { assetId: string };
+
+/** Upload one file, in pieces. Returns what went wrong, or null. */
+export async function uploadFile(original: File, target: Target): Promise<string | null> {
+  const file = await shrinkImage(original);
+  if (file.size > MAX_BYTES) return `${original.name} is too big (${MAX_BYTES / 1024 / 1024} MB max)`;
+  let id = "";
+  try {
+    for (let part = 0; part === 0 || part * PIECE_BYTES < file.size; part++) {
+      const body = new FormData();
+      body.set("file", file.slice(part * PIECE_BYTES, (part + 1) * PIECE_BYTES), file.name);
+      body.set("type", fileType(file));
+      body.set("size", String(file.size));
+      body.set("part", String(part));
+      body.set("id", id);
+      for (const [k, v] of Object.entries(target)) body.set(k, v);
+      const res = await fetch("/api/files", { method: "POST", body });
+      const reply = await res.json().catch(() => null);
+      if (!res.ok) return reply?.error ?? `Couldn't upload ${original.name}`;
+      id = reply.id;
+    }
+    return null;
+  } catch {
+    return `Couldn't upload ${original.name} — check your connection`;
+  }
+}
+
+export function UploadButton({ target }: { target: Target }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -34,20 +61,8 @@ export function UploadButton({ target }: { target: { workOrderId: string } | { a
     const list = [...files];
     for (const [i, original] of list.entries()) {
       setStatus(list.length > 1 ? `Uploading ${i + 1} of ${list.length}…` : "Uploading…");
-      const file = await shrinkImage(original);
-      if (file.size > MAX_BYTES) {
-        setError(`${original.name} is too big (10 MB max)`);
-        continue;
-      }
-      const body = new FormData();
-      body.set("file", file);
-      for (const [k, v] of Object.entries(target)) body.set(k, v);
-      try {
-        const res = await fetch("/api/files", { method: "POST", body });
-        if (!res.ok) setError((await res.json().catch(() => null))?.error ?? `Couldn't upload ${original.name}`);
-      } catch {
-        setError(`Couldn't upload ${original.name} — check your connection`);
-      }
+      const problem = await uploadFile(original, target);
+      if (problem) setError(problem);
     }
     setStatus(null);
     if (input.current) input.current.value = "";
@@ -57,12 +72,12 @@ export function UploadButton({ target }: { target: { workOrderId: string } | { a
   return (
     <div className="flex flex-wrap items-center gap-3">
       <label className={`btn-secondary cursor-pointer ${status ? "pointer-events-none opacity-60" : ""}`}>
-        {status ?? "+ Add photo or PDF"}
+        {status ?? "+ Add photo or document"}
         <input
           ref={input}
           type="file"
           multiple
-          accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
+          accept={`${ALLOWED_TYPES.join(",")},.docx`}
           className="sr-only"
           onChange={(e) => e.target.files?.length && upload(e.target.files)}
         />

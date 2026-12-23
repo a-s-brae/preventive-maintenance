@@ -58,7 +58,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
       <PageHeader title="Equipment">
         <MoreMenu
           items={[
-            ...(can(me.role, "manage") ? [{ label: "Import from Excel (CSV)", href: "/assets/import" }] : []),
+            ...(can(me.role, "manage") ? [{ label: "Import from Excel (CSV)", href: "/assets/import" }, { label: "Attach documents from a folder", href: "/assets/documents" }] : []),
             { label: "Export to Excel (CSV)", href: "/assets/export", download: true },
             { label: "Print QR labels", href: `/print/labels${location ? `?location=${location}` : ""}`, newTab: true },
           ]}

@@ -14,7 +14,7 @@ const DEFAULT_FAVORITES: PageLink[] = [
   { href: "/work-orders?due=overdue", title: "Overdue work" },
 ];
 /** Record pages that go in "Recently". */
-const RECORD = /^\/(work-orders|assets|parts|requests|locations|tasks|checklists)\/(?!new$|import$|calendar$|export$)[^/]+$/;
+const RECORD = /^\/(work-orders|assets|parts|requests|locations|tasks|checklists)\/(?!new$|import$|documents$|calendar$|export$)[^/]+$/;
 
 // Favourites and recent pages are a per-browser convenience; storage may be blocked.
 function readList(key: string): PageLink[] | null {

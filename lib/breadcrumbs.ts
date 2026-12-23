@@ -19,7 +19,7 @@ const SECTIONS: Record<string, Section> = {
   help: { label: "Help & guide", href: "/help" },
 };
 /** Pages named after their own path segment. */
-const PAGES: Record<string, string> = { history: "Completed", checklists: "Checklists", locations: "Locations", calendar: "Calendar", import: "Import", digest: "Daily email" };
+const PAGES: Record<string, string> = { history: "Completed", checklists: "Checklists", locations: "Locations", calendar: "Calendar", import: "Import", documents: "Attach documents", digest: "Daily email" };
 
 export function crumbs(pathname: string, role: Role): { label: string; href?: string }[] {
   const seg = pathname.split("/").filter(Boolean);

@@ -1,5 +1,6 @@
 import { currentUser } from "@/auth";
 import { db } from "@/lib/db";
+import { PIECE_BYTES, pieceLength, WORD_TYPE } from "@/lib/files";
 import { can } from "@/lib/permissions";
 
 /** Serve an attachment to signed-in staff. */
@@ -9,13 +10,25 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!can(user.role, "view")) return new Response("Not allowed", { status: 403 });
 
   const { id } = await params;
-  const a = await db.attachment.findUnique({ where: { id }, include: { data: true } });
-  if (!a?.data) return new Response("Not found", { status: 404 });
-  const download = new URL(req.url).searchParams.has("download");
-  return new Response(new Uint8Array(a.data.bytes), {
+  const a = await db.attachment.findUnique({ where: { id } });
+  // No work order or asset: still being uploaded.
+  if (!a || (!a.workOrderId && !a.assetId)) return new Response("Not found", { status: 404 });
+  const download = a.mimeType === WORD_TYPE || new URL(req.url).searchParams.has("download");
+  // Sent a piece at a time: Vercel refuses whole responses over 4.5 MB.
+  let part = 0;
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      if (!pieceLength(a.size, part)) return controller.close();
+      const piece = await db.attachmentData.findUniqueOrThrow({ where: { attachmentId_part: { attachmentId: id, part } } });
+      controller.enqueue(new Uint8Array(piece.bytes));
+      // A file from before pieces is one piece, however big.
+      part = piece.bytes.length > PIECE_BYTES ? Infinity : part + 1;
+    },
+  });
+  return new Response(body, {
     headers: {
       "Content-Type": a.mimeType,
-      "Content-Length": String(a.data.bytes.length),
+      "Content-Length": String(a.size),
       "Content-Disposition": `${download ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(a.fileName)}`,
       // Kept a few minutes only, so a deleted file or a deactivated person's
       // access stops working soon after.

@@ -187,3 +187,8 @@ export function getUsers() {
 export type UserOption = Awaited<ReturnType<typeof getUsers>>[number];
 
 export const userLabel = (u: { name: string | null; email: string } | null | undefined) => (u ? (u.name ?? u.email) : "Unassigned");
+
+/** Services contacts are filed under, to pick from when adding another. */
+export async function contactServices(): Promise<string[]> {
+  return (await db.contact.findMany({ distinct: ["service"], orderBy: { service: "asc" }, select: { service: true } })).map((c) => c.service);
+}

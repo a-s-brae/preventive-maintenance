@@ -1,7 +1,7 @@
 // Applies a planned CSV import (lib/csv-import.ts) in one transaction: all of
 // the planned rows go in, or — if anything fails — none do.
 import { db } from "@/lib/db";
-import { missingLocations, type AssetImport, type PartImport, type Plan, type TaskImport } from "@/lib/csv-import";
+import { missingLocations, type AssetImport, type ContactImport, type PartImport, type Plan, type TaskImport } from "@/lib/csv-import";
 import { adjustStock } from "@/lib/parts";
 import { nextFixedCycle } from "@/lib/schedule";
 import { flattenTree } from "@/lib/tree";
@@ -86,6 +86,21 @@ export async function runPartImport(plan: Plan<PartImport>, userId: string) {
           alert: false,
         });
       }
+    }
+    return { created, updated, locationsCreated: 0 };
+  }, IMPORT_TX);
+}
+
+export async function runContactImport(plan: Plan<ContactImport>) {
+  return db.$transaction(async (tx) => {
+    let created = 0;
+    let updated = 0;
+    for (const row of plan.rows) {
+      if (!row.data || row.action === "skip") continue;
+      if (row.id) await tx.contact.update({ where: { id: row.id }, data: row.data });
+      else await tx.contact.create({ data: row.data });
+      if (row.id) updated++;
+      else created++;
     }
     return { created, updated, locationsCreated: 0 };
   }, IMPORT_TX);

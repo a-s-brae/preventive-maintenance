@@ -76,6 +76,7 @@ export function navGroups(counts: Counts, role: Role): { title: string; items: N
           ],
         },
         { href: "/parts", label: "Parts", icon: "box", badge: { count: counts.lowStock, tone: "amber", title: "low or out of stock" } },
+        { href: "/contacts", label: "Contacts", icon: "phone" },
       ],
     },
     ...(role === "ADMIN" ? [{ title: "Admin", items: [{ href: "/people", label: "People", icon: "users" as const }] }] : []),

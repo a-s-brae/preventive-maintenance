@@ -16,6 +16,7 @@ it("names sections by their group, and pages by their section", () => {
   expect(trail("/tasks/abc/edit")).toBe("PM schedules / Edit PM schedule");
   expect(trail("/requests/new")).toBe("Requests / Report a problem");
   expect(trail("/people/digest")).toBe("People / Daily email");
+  expect(trail("/contacts/abc/edit")).toBe("Contacts / Edit contact");
   expect(trail("/search")).toBe("Search");
   expect(trail("/help")).toBe("Help & guide");
   expect(trail("/nowhere")).toBe("");

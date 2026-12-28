@@ -362,7 +362,7 @@ function SearchBox() {
           name="q"
           type="search"
           placeholder="Search"
-          aria-label="Search work orders, equipment, parts and requests"
+          aria-label="Search work orders, equipment, parts, requests and contacts"
           className="h-8 w-44 rounded-lg border border-transparent bg-neutral-100 pr-12 pl-8 text-sm text-ink placeholder:text-neutral-500 focus:border-accent-300 pointer-coarse:text-base focus:bg-white focus:ring-2 focus:ring-accent-100 focus:outline-none lg:w-52 [&::-webkit-search-cancel-button]:hidden"
         />
         <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 font-sans text-xs text-neutral-500">{mac ? "⌘K" : "Ctrl K"}</kbd>

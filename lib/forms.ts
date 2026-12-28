@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { phoneProblem } from "@/lib/contacts";
 
 export type FormState = { error?: string } | undefined;
 
@@ -112,6 +113,23 @@ export const workOrderSchema = z.object({
 export const locationSchema = z.object({
   name: reqText,
   parentId: optText,
+  notes: optText,
+});
+
+/** Someone to call. `phones` is one number per line (lib/contacts.ts). */
+export const contactSchema = z.object({
+  service: reqText,
+  name: reqText,
+  person: optText,
+  phones: z
+    .string()
+    .trim()
+    .max(500)
+    .superRefine((v, ctx) => {
+      const problem = phoneProblem(v);
+      if (problem) ctx.addIssue({ code: "custom", message: problem });
+    }),
+  address: optText,
   notes: optText,
 });
 

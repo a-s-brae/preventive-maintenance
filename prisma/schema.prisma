@@ -531,3 +531,24 @@ model Notification {
   @@index([userId, readAt])
   @@index([userId, createdAt])
 }
+
+// ─── Contacts ───────────────────────────────────────────────────────────────
+
+/// Who to call for a service at the building: electrician, water company…
+model Contact {
+  id        String   @id @default(cuid())
+  /// What they're called for, e.g. "Electrician". The page groups by it.
+  service   String
+  /// The company, or the person if there's no company.
+  name      String
+  /// Who to ask for.
+  person    String?
+  /// One number per line, "Label: number" or just the number — see lib/contacts.ts
+  phones    String
+  address   String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([service, name])
+}

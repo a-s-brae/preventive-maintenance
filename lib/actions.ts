@@ -20,6 +20,7 @@ import {
   approveSchema,
   assetSchema,
   completeSchema,
+  contactSchema,
   countSchema,
   laborSchema,
   partSchema,
@@ -37,8 +38,8 @@ import {
   workOrderSchema,
   type FormState,
 } from "@/lib/forms";
-import { MAX_IMPORT_BYTES, missingLocations, parseCsv, planAssetImport, planPartImport, planTaskImport, summarizePlan } from "@/lib/csv-import";
-import { runAssetImport, runPartImport, runTaskImport } from "@/lib/import-run";
+import { MAX_IMPORT_BYTES, missingLocations, parseCsv, planAssetImport, planContactImport, planPartImport, planTaskImport, summarizePlan } from "@/lib/csv-import";
+import { runAssetImport, runContactImport, runPartImport, runTaskImport } from "@/lib/import-run";
 import { findInvite, inviteKey, redeemInvite, sendInvite } from "@/lib/invites";
 import { adminIds, notify } from "@/lib/notify";
 import { ASSIGNABLE } from "@/lib/queries";
@@ -466,6 +467,27 @@ export async function deleteLocation(locationId: string, _prev: FormState, _fd: 
   await db.location.delete({ where: { id: locationId } });
   revalidatePath("/", "layout");
   redirect(loc.parentId ? `/locations/${loc.parentId}` : "/locations");
+}
+
+// ─── Contacts ───────────────────────────────────────────────────────────────
+
+export async function saveContact(contactId: string | null, _prev: FormState, fd: FormData): Promise<FormState> {
+  await requirePermission("manage");
+  const parsed = contactSchema.safeParse(fields(fd));
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  const { person, address, notes, ...rest } = parsed.data;
+  const data = { ...rest, person: person ?? null, address: address ?? null, notes: notes ?? null };
+  if (contactId) await db.contact.update({ where: { id: contactId }, data });
+  else await db.contact.create({ data });
+  revalidatePath("/", "layout");
+  redirect("/contacts");
+}
+
+export async function deleteContact(contactId: string) {
+  await requirePermission("manage");
+  await db.contact.delete({ where: { id: contactId } });
+  revalidatePath("/", "layout");
+  redirect("/contacts");
 }
 
 // ─── Downtime ───────────────────────────────────────────────────────────────
@@ -981,7 +1003,7 @@ export async function markAllNotificationsRead() {
 
 // ─── CSV import ─────────────────────────────────────────────────────────────
 
-export type ImportKind = "assets" | "parts" | "schedules";
+export type ImportKind = "assets" | "parts" | "schedules" | "contacts";
 
 async function planImport(kind: ImportKind, text: string) {
   if (text.length > MAX_IMPORT_BYTES) return { plan: null, error: "That file is too big — import up to 2 MB at a time." };
@@ -1003,6 +1025,10 @@ async function planImport(kind: ImportKind, text: string) {
       return result;
     };
     return { plan, newLocations: [], run };
+  }
+  if (kind === "contacts") {
+    const plan = planContactImport(table, await db.contact.findMany({ select: { id: true, service: true, name: true } }));
+    return { plan, newLocations: [], run: () => runContactImport(plan) };
   }
   const parts = await db.part.findMany({ select: { id: true, name: true, partNumber: true, quantity: true } });
   const plan = planPartImport(table, parts);

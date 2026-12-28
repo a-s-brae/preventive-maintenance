@@ -36,6 +36,7 @@ const PATHS = {
   qr: "M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h2v2h-2zm4 0h2v2h-2zm-4 4h2v2h-2zm4 0h2v2h-2z",
   timer: "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16m0-12v4l2.5 2.5M10 2h4",
   camera: "M4 8h3l2-3h6l2 3h3v11H4zm8 8.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7",
+  phone: "M6.5 3.5h3l1.5 4.5-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2 4.5 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2z",
   flag: "M5 21V4m0 0h11l-2 4 2 4H5",
 } as const;
 

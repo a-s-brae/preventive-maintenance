@@ -12,6 +12,7 @@ const SECTIONS: Record<string, Section> = {
   assets: { label: "Equipment", href: "/assets", group: "Maintenance", one: "asset" },
   locations: { label: "Equipment", href: "/assets", group: "Maintenance", one: "location" },
   parts: { label: "Parts", href: "/parts", group: "Maintenance", one: "part" },
+  contacts: { label: "Contacts", href: "/contacts", group: "Maintenance", one: "contact" },
   reports: { label: "Reports", href: "/reports", group: "Overview" },
   people: { label: "People", href: "/people", group: "Admin" },
   notifications: { label: "Notifications", href: "/notifications" },

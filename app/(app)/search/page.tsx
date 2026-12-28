@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 const TAKE = 20;
 
-/** One search box for work orders, equipment, parts and requests. */
+/** One search box for work orders, equipment, parts, requests and contacts. */
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
   await requirePermission("view");
   const raw = (await searchParams).q;
@@ -20,7 +20,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const number = /^\d{1,9}$/.test(digits) ? Number(digits) : null;
   const like = { contains: q, mode: "insensitive" as const };
 
-  const [workOrders, assets, parts, requests] = q
+  const [workOrders, assets, parts, requests, contacts] = q
     ? await Promise.all([
         db.workOrder.findMany({
           where: { OR: [{ title: like }, { description: like }, { asset: { name: like } }, ...(number ? [{ number }] : [])] },
@@ -45,11 +45,16 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           take: TAKE,
           select: { id: true, number: true, title: true, status: true, asset: { select: { name: true } } },
         }),
+        db.contact.findMany({
+          where: { OR: [{ service: like }, { name: like }, { person: like }] },
+          orderBy: { name: "asc" },
+          take: TAKE,
+        }),
       ])
-    : [[], [], [], []];
+    : [[], [], [], [], []];
   // Open work first: that's usually what you're after.
   workOrders.sort((a, b) => Number(a.status === "COMPLETE") - Number(b.status === "COMPLETE"));
-  const total = workOrders.length + assets.length + parts.length + requests.length;
+  const total = workOrders.length + assets.length + parts.length + requests.length + contacts.length;
 
   return (
     <>
@@ -60,8 +65,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           type="search"
           defaultValue={q}
           autoFocus={!q}
-          placeholder="Work order, equipment, part or request…"
-          aria-label="Search work orders, equipment, parts and requests"
+          placeholder="Work order, equipment, part, request or contact…"
+          aria-label="Search work orders, equipment, parts, requests and contacts"
           className="input py-2.5"
         />
       </form>
@@ -121,6 +126,13 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                   meta={[requestNumber(r.number), r.asset?.name].filter(Boolean).join(" · ")}
                   status={<RequestStatusBadge status={r.status} />}
                 />
+              ))}
+            </Results>
+          )}
+          {contacts.length > 0 && (
+            <Results title="Contacts" count={contacts.length}>
+              {contacts.map((c) => (
+                <Row key={c.id} href={`/contacts#${c.id}`} title={c.name} meta={[c.service, c.person].filter(Boolean).join(" · ")} status={null} />
               ))}
             </Results>
           )}

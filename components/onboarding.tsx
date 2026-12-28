@@ -300,7 +300,7 @@ export function tourSteps(role: Role): TourStep[] {
     {
       target: nav,
       title: "Find your way",
-      body: "Work orders, Requests, PM schedules, Equipment and Parts — in the sidebar, or behind this button on a phone. Red and amber numbers flag what needs attention.",
+      body: "Work orders, Requests, PM schedules, Equipment, Parts and Contacts — in the sidebar, or behind this button on a phone. Red and amber numbers flag what needs attention.",
     },
     {
       target: '[data-tour="quick"]',

@@ -6,7 +6,7 @@
 // easiest way to bulk-edit is: export, change in Excel, import. Columns are matched by name
 // (any order, case and spacing ignored); unknown columns are ignored.
 import { parseChecklist, type ChecklistItem } from "@/lib/checklist";
-import { taskSchema, toDateInput } from "@/lib/forms";
+import { contactSchema, firstError, taskSchema, toDateInput } from "@/lib/forms";
 import type { IntervalUnit } from "@/lib/schedule";
 import { flattenTree, wouldCycle } from "@/lib/tree";
 
@@ -400,6 +400,55 @@ export function planPartImport(table: string[][], existing: ExistingPart[]): Pla
       messages.push(`Note: stock count ${match.quantity} → ${data.quantity}`);
     }
     out.rows.push({ line, name, action: match ? "update" : "create", id: match?.id, data, messages });
+  });
+  return out;
+}
+
+// ─── Contacts ────────────────────────────────────────────────────────────────
+
+export const CONTACT_COLUMNS = {
+  name: ["Name", "Company", "Contact"],
+  service: ["Service", "Trade", "Type"],
+  person: ["Contact person", "Person", "Ask for"],
+  phones: ["Phone numbers", "Phone", "Phones", "Number"],
+  address: ["Address"],
+  notes: ["Notes"],
+};
+
+export interface ContactImport {
+  service: string;
+  name: string;
+  phones: string;
+  person?: string | null;
+  address?: string | null;
+  notes?: string | null;
+}
+
+/** A row with the same service and name as an existing contact updates it. */
+export function planContactImport(table: string[][], existing: { id: string; service: string; name: string }[]): Plan<ContactImport> {
+  const { cols, body, plan } = startPlan(table, CONTACT_COLUMNS, []);
+  const out = plan as Plan<ContactImport>;
+  if (out.errors.length) return out;
+
+  const key = (c: { service: string; name: string }) => `${c.service}\u0000${c.name}`.toLowerCase();
+  const byKey = new Map(existing.map((c) => [key(c), c.id]));
+  const seen = new Map<string, number>();
+  body.forEach((cells, i) => {
+    const line = i + 2;
+    const get = (f: keyof typeof CONTACT_COLUMNS) => (cols[f] === undefined ? undefined : (cells[cols[f]!] ?? ""));
+    const name = get("name") || "(no name)";
+    const skip = (message: string) => out.rows.push({ line, name, action: "skip", messages: [message] });
+    if (!get("service")) return skip("Service is empty");
+    const parsed = contactSchema.safeParse({ service: get("service"), name: get("name"), phones: get("phones") ?? "", person: get("person"), address: get("address"), notes: get("notes") });
+    if (!parsed.success) return skip(firstError(parsed.error));
+    const first = seen.get(key(parsed.data));
+    if (first) return skip(`Also on line ${first}`);
+    seen.set(key(parsed.data), line);
+
+    const data: ContactImport = { service: parsed.data.service, name: parsed.data.name, phones: parsed.data.phones };
+    for (const f of ["person", "address", "notes"] as const) if (cols[f] !== undefined) data[f] = parsed.data[f] ?? null;
+    const id = byKey.get(key(parsed.data));
+    out.rows.push({ line, name, action: id ? "update" : "create", id, data, messages: [] });
   });
   return out;
 }

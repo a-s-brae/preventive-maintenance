@@ -295,6 +295,16 @@ function staffSections(admin: boolean): Section[] {
       ),
     },
     {
+      id: "contacts",
+      title: "Contacts",
+      body: (
+        <p>
+          Who to call for the building: the electrician, the water company, the alarm company. Tap a number to call it from your phone. Admins add and edit the
+          list.
+        </p>
+      ),
+    },
+    {
       id: "reports",
       title: "Reports",
       body: (

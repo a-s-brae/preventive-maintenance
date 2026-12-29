@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toDateInput, type FormState } from "@/lib/forms";
-import { ActionForm, SubmitButton } from "./form";
+import { ActionForm, Field, SubmitButton } from "./form";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
 
@@ -18,22 +18,18 @@ export function AddLaborForm({ action }: { action: Action }) {
   }
   return (
     <ActionForm action={action} className="flex flex-wrap items-end gap-2" onSaved={() => setOpen(false)}>
-      <label>
-        <span className="mb-1 block text-sm font-medium text-neutral-700">Hours</span>
+      <Field label="Hours">
         <input name="hours" type="number" min="0" max="24" className="input w-20" />
-      </label>
-      <label>
-        <span className="mb-1 block text-sm font-medium text-neutral-700">Minutes</span>
+      </Field>
+      <Field label="Minutes">
         <input name="minutes" type="number" min="0" max="59" className="input w-20" />
-      </label>
-      <label>
-        <span className="mb-1 block text-sm font-medium text-neutral-700">Date</span>
+      </Field>
+      <Field label="Date">
         <input name="date" type="date" required defaultValue={toDateInput(new Date())} className="input" />
-      </label>
-      <label className="min-w-0 flex-1">
-        <span className="mb-1 block text-sm font-medium text-neutral-700">Note</span>
+      </Field>
+      <Field label="Note" className="min-w-40 flex-1">
         <input name="note" placeholder="Optional" className="input" />
-      </label>
+      </Field>
       <SubmitButton className="btn-secondary">Log time</SubmitButton>
     </ActionForm>
   );

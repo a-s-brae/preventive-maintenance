@@ -43,7 +43,7 @@ export function TaskForm({
       <fieldset className="rounded-xl border border-neutral-200 bg-white p-4">
         <legend className="px-1 text-sm font-medium">Schedule — due at whichever comes first</legend>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <Field label="Every">
               <input name="calendarEvery" type="number" min={1} defaultValue={task?.calendarEvery ?? ""} className="input w-24" />
             </Field>

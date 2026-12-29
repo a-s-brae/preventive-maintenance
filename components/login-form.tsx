@@ -34,7 +34,7 @@ export function LoginForm({ action, localMode, next = "/" }: { action: Action; l
   const busy = pending || !!state?.link;
   return (
     <form className="space-y-4" {...form}>
-      <FormError error={state?.error} />
+      <FormError error={pending ? undefined : state?.error} />
       <input type="hidden" name="next" value={next} />
       <label className="block">
         <span className={label}>Work email</span>
@@ -53,7 +53,7 @@ export function PasswordForm({ action, next = "/" }: { action: Action; next?: st
   const [show, setShow] = useState(false);
   return (
     <form className="space-y-4" {...form}>
-      <FormError error={state?.error} />
+      <FormError error={pending ? undefined : state?.error} />
       <input type="hidden" name="next" value={next} />
       <label className="block">
         <span className={label}>Work email</span>

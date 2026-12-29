@@ -61,7 +61,7 @@
   /* 16px on phones and tablets: iPhones zoom the page in on anything smaller. */
   .input {
     @apply block w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-ink placeholder:text-neutral-500
-      focus:border-accent-400 focus:ring-2 focus:ring-accent-100 focus:outline-none disabled:bg-neutral-100 disabled:text-neutral-400
+      focus:border-accent-500 focus:ring-2 focus:ring-accent-300 focus:outline-none aria-invalid:border-red-600 disabled:bg-neutral-100 disabled:text-neutral-400
       max-md:text-base pointer-coarse:text-base;
   }
   .btn-primary {

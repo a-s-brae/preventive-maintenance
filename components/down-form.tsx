@@ -18,7 +18,7 @@ export function DownForm({ action }: { action: Action }) {
   }
   return (
     <ActionForm action={action} className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-      <input name="reason" autoFocus placeholder="Why is it down? (optional)" className="input min-w-0 flex-1 sm:w-72" />
+      <input name="reason" autoFocus aria-label="Why is it down? (optional)" placeholder="Why is it down? (optional)" className="input min-w-0 flex-1 sm:w-72" />
       <SubmitButton className="btn-danger">Mark down</SubmitButton>
       <button type="button" onClick={() => setOpen(false)} className="btn-secondary">
         Cancel

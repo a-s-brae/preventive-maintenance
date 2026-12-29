@@ -22,7 +22,11 @@ export function MoreMenu({ items, label = "More" }: { items: MenuItem[]; label?:
   useEffect(() => {
     if (!open) return;
     const onClick = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      ref.current?.querySelector("button")?.focus();
+    };
     document.addEventListener("mousedown", onClick);
     window.addEventListener("keydown", onKey);
     return () => {
@@ -32,21 +36,20 @@ export function MoreMenu({ items, label = "More" }: { items: MenuItem[]; label?:
   }, [open]);
 
   if (items.length === 0) return null;
-  const itemClass = "block px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-50 focus:bg-neutral-50 focus:outline-none";
+  const itemClass = "block px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-50 -outline-offset-2";
   return (
     <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} className="btn-secondary gap-1 px-3">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="btn-secondary gap-1 px-3">
         {label}
         <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" className="size-4 text-neutral-500">
           <path fillRule="evenodd" d="M5.2 7.2a.75.75 0 0 1 1.06.02L10 11.1l3.74-3.88a.75.75 0 1 1 1.08 1.04l-4.28 4.44a.75.75 0 0 1-1.08 0L5.18 8.26a.75.75 0 0 1 .02-1.06z" clipRule="evenodd" />
         </svg>
       </button>
-      <div role="menu" hidden={!open} className="menu absolute right-0 z-30 mt-1 w-56 overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-neutral-200">
+      <div hidden={!open} className="menu absolute right-0 z-30 mt-1 w-56 overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-neutral-200">
         {items.map((item) =>
           item.newTab || item.download ? (
             <a
               key={item.label}
-              role="menuitem"
               href={item.href}
               {...(item.newTab ? { target: "_blank", rel: "noreferrer" } : { download: "" })}
               onClick={() => setOpen(false)}
@@ -55,7 +58,7 @@ export function MoreMenu({ items, label = "More" }: { items: MenuItem[]; label?:
               {item.label}
             </a>
           ) : (
-            <Link key={item.label} role="menuitem" href={item.href} onClick={() => setOpen(false)} className={itemClass}>
+            <Link key={item.label} href={item.href} onClick={() => setOpen(false)} className={itemClass}>
               {item.label}
             </Link>
           ),

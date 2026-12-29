@@ -39,7 +39,7 @@ import {
   workOrderSchema,
   type FormState,
 } from "@/lib/forms";
-import { MAX_IMPORT_BYTES, missingLocations, parseCsv, planAssetImport, planContactImport, planPartImport, planTaskImport, summarizePlan } from "@/lib/csv-import";
+import { IMPORT_TOO_BIG, MAX_IMPORT_BYTES, missingLocations, parseCsv, planAssetImport, planContactImport, planPartImport, planTaskImport, summarizePlan } from "@/lib/csv-import";
 import { runAssetImport, runContactImport, runPartImport, runTaskImport } from "@/lib/import-run";
 import { findInvite, inviteKey, redeemInvite, sendInvite } from "@/lib/invites";
 import { adminIds, notify } from "@/lib/notify";
@@ -56,12 +56,20 @@ function isUniqueViolation(e: unknown): boolean {
   return typeof e === "object" && e !== null && "code" in e && (e as { code: string }).code === "P2002";
 }
 
-class FormError extends Error {}
+class FormError extends Error {
+  constructor(
+    message: string,
+    /** The input it's about, if it's about one. */
+    readonly field?: string,
+  ) {
+    super(message);
+  }
+}
 
 /** Work can only be given to active admins and technicians. */
-async function checkAssignee(tx: Tx | typeof db, userId: string | null | undefined) {
+async function checkAssignee(tx: Tx | typeof db, userId: string | null | undefined, field: string) {
   if (userId && !(await tx.user.count({ where: { id: userId, ...ASSIGNABLE } }))) {
-    throw new FormError("That person can't be given work: pick an active admin or technician");
+    throw new FormError("That person can't be given work: pick an active admin or technician", field);
   }
 }
 
@@ -79,7 +87,7 @@ async function lockForEditing(tx: Tx, workOrderId: string, user: { role: Role })
 export async function saveAsset(assetId: string | null, _prev: FormState, fd: FormData): Promise<FormState> {
   await requirePermission("manage");
   const parsed = assetSchema.safeParse(fields(fd));
-  if (!parsed.success) return { error: firstError(parsed.error) };
+  if (!parsed.success) return firstError(parsed.error);
   const data = {
     ...parsed.data,
     assetTag: parsed.data.assetTag ?? null,
@@ -88,7 +96,7 @@ export async function saveAsset(assetId: string | null, _prev: FormState, fd: Fo
   };
   if (assetId && data.parentId) {
     const all = await db.asset.findMany({ select: { id: true, parentId: true, name: true } });
-    if (wouldCycle(all, assetId, data.parentId)) return { error: "An asset can't sit under itself or one of its own sub-assets" };
+    if (wouldCycle(all, assetId, data.parentId)) return { error: "An asset can't sit under itself or one of its own sub-assets", field: "parentId" };
   }
 
   let id: string;
@@ -99,7 +107,7 @@ export async function saveAsset(assetId: string | null, _prev: FormState, fd: Fo
       id = (await db.asset.create({ data })).id;
     }
   } catch (e) {
-    if (isUniqueViolation(e)) return { error: `Asset tag "${data.assetTag}" is already in use` };
+    if (isUniqueViolation(e)) return { error: `Asset tag "${data.assetTag}" is already in use`, field: "assetTag" };
     throw e;
   }
   revalidatePath("/", "layout");
@@ -127,12 +135,12 @@ type Tx = Prisma.TransactionClient;
 export async function recordMeter(assetId: string, _prev: FormState, fd: FormData): Promise<FormState> {
   const user = await requirePermission("work");
   const value = optMeter.safeParse(fd.get("value"));
-  if (!value.success) return { error: firstError(value.error) };
-  if (value.data == null) return { error: "Enter a meter reading" };
+  if (!value.success) return firstError(value.error, "value");
+  if (value.data == null) return { error: "Enter a meter reading", field: "value" };
   try {
     await db.$transaction((tx) => applyMeterReading(tx, assetId, value.data!, user.id, new Date()));
   } catch (e) {
-    if (e instanceof MeterError) return { error: e.message };
+    if (e instanceof MeterError) return { error: e.message, field: "value" };
     throw e;
   }
   revalidatePath("/", "layout");
@@ -143,12 +151,12 @@ export async function recordMeter(assetId: string, _prev: FormState, fd: FormDat
 export async function correctMeter(assetId: string, wrong: number, _prev: FormState, fd: FormData): Promise<FormState> {
   const user = await requirePermission("manage");
   const value = optMeter.safeParse(fd.get("value"));
-  if (!value.success) return { error: firstError(value.error) };
-  if (value.data == null) return { error: "Enter the right reading" };
+  if (!value.success) return firstError(value.error, "value");
+  if (value.data == null) return { error: "Enter the right reading", field: "value" };
   try {
     await db.$transaction((tx) => correctLastReading(tx, assetId, wrong, value.data!, user.id));
   } catch (e) {
-    if (e instanceof MeterError) return { error: e.message };
+    if (e instanceof MeterError) return { error: e.message, field: "value" };
     throw e;
   }
   revalidatePath("/", "layout");
@@ -164,7 +172,7 @@ export async function saveTask(
 ): Promise<FormState> {
   await requirePermission("manage");
   const parsed = taskSchema.safeParse(fields(fd));
-  if (!parsed.success) return { error: firstError(parsed.error) };
+  if (!parsed.success) return firstError(parsed.error);
   // A PM that uses a template takes the template's checklist as it is now.
   const templateId = String(fd.get("checklistTemplateId") ?? "");
   const template = templateId ? await db.checklistTemplate.findUnique({ where: { id: templateId } }) : null;
@@ -191,9 +199,9 @@ export async function saveTask(
   };
 
   try {
-    await checkAssignee(db, data.defaultAssigneeId);
+    await checkAssignee(db, data.defaultAssigneeId, "defaultAssigneeId");
   } catch (e) {
-    if (e instanceof FormError) return { error: e.message };
+    if (e instanceof FormError) return { error: e.message, field: e.field };
     throw e;
   }
   await db.$transaction(async (tx) => {
@@ -236,7 +244,7 @@ export async function startPmNow(taskId: string) {
 export async function saveWorkOrder(workOrderId: string | null, _prev: FormState, fd: FormData): Promise<FormState> {
   const user = await requirePermission("work");
   const parsed = workOrderSchema.safeParse(fields(fd));
-  if (!parsed.success) return { error: firstError(parsed.error) };
+  if (!parsed.success) return firstError(parsed.error);
   const w = parsed.data;
   const data = {
     title: w.title,
@@ -247,9 +255,9 @@ export async function saveWorkOrder(workOrderId: string | null, _prev: FormState
   };
 
   try {
-    await checkAssignee(db, data.assignedToId);
+    await checkAssignee(db, data.assignedToId, "assignedToId");
   } catch (e) {
-    if (e instanceof FormError) return { error: e.message };
+    if (e instanceof FormError) return { error: e.message, field: e.field };
     throw e;
   }
 
@@ -360,7 +368,7 @@ export async function saveChecklistAnswer(
 export async function completeWorkOrder(workOrderId: string, _prev: FormState, fd: FormData): Promise<FormState> {
   const user = await requirePermission("work");
   const parsed = completeSchema.safeParse(fields(fd));
-  if (!parsed.success) return { error: firstError(parsed.error) };
+  if (!parsed.success) return firstError(parsed.error);
   const { performedAt, meterReading, notes, assetUp } = parsed.data;
 
   try {
@@ -431,7 +439,8 @@ export async function completeWorkOrder(workOrderId: string, _prev: FormState, f
       }
     });
   } catch (e) {
-    if (e instanceof MeterError || e instanceof FormError) return { error: e.message };
+    if (e instanceof MeterError) return { error: e.message, field: "meterReading" };
+    if (e instanceof FormError) return { error: e.message, field: e.field };
     throw e;
   }
 
@@ -457,12 +466,12 @@ const isToday = (d: Date) => d.toISOString().slice(0, 10) === new Date().toISOSt
 export async function saveLocation(locationId: string | null, _prev: FormState, fd: FormData): Promise<FormState> {
   await requirePermission("manage");
   const parsed = locationSchema.safeParse(fields(fd));
-  if (!parsed.success) return { error: firstError(parsed.error) };
+  if (!parsed.success) return firstError(parsed.error);
   const data = { name: parsed.data.name, parentId: parsed.data.parentId ?? null, notes: parsed.data.notes ?? null };
   const all = await db.location.findMany({ select: { id: true, parentId: true, name: true } });
-  if (locationId && wouldCycle(all, locationId, data.parentId)) return { error: "A location can't sit inside itself or one of its own sub-locations" };
+  if (locationId && wouldCycle(all, locationId, data.parentId)) return { error: "A location can't sit inside itself or one of its own sub-locations", field: "parentId" };
   const sibling = all.find((l) => l.parentId === data.parentId && l.name.toLowerCase() === data.name.toLowerCase() && l.id !== locationId);
-  if (sibling) return { error: `There's already a "${sibling.name}" here` };
+  if (sibling) return { error: `There's already a "${sibling.name}" here`, field: "name" };
 
   const id = locationId
     ? (await db.location.update({ where: { id: locationId }, data })).id
@@ -488,7 +497,7 @@ export async function deleteLocation(locationId: string, _prev: FormState, _fd: 
 export async function saveContact(contactId: string | null, _prev: FormState, fd: FormData): Promise<FormState> {
   await requirePermission("manage");
   const parsed = contactSchema.safeParse(fields(fd));
-  if (!parsed.success) return { error: firstError(parsed.error) };
+  if (!parsed.success) return firstError(parsed.error);
   const { person, address, notes, ...rest } = parsed.data;
   const data = { ...rest, person: person ?? null, address: address ?? null, notes: notes ?? null };
   if (contactId) await db.contact.update({ where: { id: contactId }, data });
@@ -509,7 +518,7 @@ export async function deleteContact(contactId: string) {
 export async function markAssetDown(assetId: string, _prev: FormState, fd: FormData): Promise<FormState> {
   const user = await requirePermission("work");
   const parsed = downSchema.safeParse(fields(fd));
-  if (!parsed.success) return { error: firstError(parsed.error) };
+  if (!parsed.success) return firstError(parsed.error);
   await startDowntime(db, { assetId, userId: user.id, reason: parsed.data.reason });
   revalidatePath("/", "layout");
   return {};
@@ -526,9 +535,9 @@ export async function markAssetUp(assetId: string) {
 export async function createRequest(_prev: FormState, fd: FormData): Promise<FormState> {
   const user = await requirePermission("report");
   const parsed = requestSchema.safeParse(fields(fd));
-  if (!parsed.success) return { error: firstError(parsed.error) };
+  if (!parsed.success) return firstError(parsed.error);
   const r = parsed.data;
-  if (r.assetDown && !r.assetId) return { error: "Pick the machine that's down, so it can be logged as down" };
+  if (r.assetDown && !r.assetId) return { error: "Pick the machine that's down, so it can be logged as down", field: "assetId" };
 
   const request = await db.$transaction(async (tx) => {
     const req = await tx.request.create({
@@ -564,7 +573,7 @@ export async function createRequest(_prev: FormState, fd: FormData): Promise<For
 export async function approveRequest(requestId: string, _prev: FormState, fd: FormData): Promise<FormState> {
   const user = await requirePermission("review");
   const parsed = approveSchema.safeParse(fields(fd));
-  if (!parsed.success) return { error: firstError(parsed.error) };
+  if (!parsed.success) return firstError(parsed.error);
   const a = parsed.data;
 
   let workOrderId: string;
@@ -573,7 +582,7 @@ export async function approveRequest(requestId: string, _prev: FormState, fd: Fo
       await tx.$queryRaw`SELECT id FROM "Request" WHERE id = ${requestId} FOR UPDATE`;
       const req = await tx.request.findUniqueOrThrow({ where: { id: requestId }, include: { requestedBy: true } });
       if (req.status !== "PENDING") throw new FormError("This request has already been reviewed");
-      await checkAssignee(tx, a.assignedToId);
+      await checkAssignee(tx, a.assignedToId, "assignedToId");
       const by = req.requestedBy ? (req.requestedBy.name ?? req.requestedBy.email) : "someone";
       const wo = await tx.workOrder.create({
         data: {
@@ -607,7 +616,7 @@ export async function approveRequest(requestId: string, _prev: FormState, fd: Fo
       return wo.id;
     });
   } catch (e) {
-    if (e instanceof FormError) return { error: e.message };
+    if (e instanceof FormError) return { error: e.message, field: e.field };
     throw e;
   }
   revalidatePath("/", "layout");
@@ -617,7 +626,7 @@ export async function approveRequest(requestId: string, _prev: FormState, fd: Fo
 export async function rejectRequest(requestId: string, _prev: FormState, fd: FormData): Promise<FormState> {
   const user = await requirePermission("review");
   const parsed = rejectSchema.safeParse(fields(fd));
-  if (!parsed.success) return { error: firstError(parsed.error) };
+  if (!parsed.success) return firstError(parsed.error);
   const count = await db.$transaction(async (tx) => {
     const { count } = await tx.request.updateMany({
       where: { id: requestId, status: "PENDING" },
@@ -644,7 +653,7 @@ export async function rejectRequest(requestId: string, _prev: FormState, fd: For
 export async function savePart(partId: string | null, _prev: FormState, fd: FormData): Promise<FormState> {
   const user = await requirePermission("manage");
   const parsed = partSchema.safeParse(fields(fd));
-  if (!parsed.success) return { error: firstError(parsed.error) };
+  if (!parsed.success) return firstError(parsed.error);
   const { quantity, ...p } = parsed.data;
   const data = {
     ...p,
@@ -665,7 +674,7 @@ export async function savePart(partId: string | null, _prev: FormState, fd: Form
       return part.id;
     });
   } catch (e) {
-    if (isUniqueViolation(e)) return { error: `Part number "${data.partNumber}" is already used by another part` };
+    if (isUniqueViolation(e)) return { error: `Part number "${data.partNumber}" is already used by another part`, field: "partNumber" };
     throw e;
   }
   revalidatePath("/", "layout");
@@ -675,7 +684,7 @@ export async function savePart(partId: string | null, _prev: FormState, fd: Form
 export async function restockPart(partId: string, _prev: FormState, fd: FormData): Promise<FormState> {
   const user = await requirePermission("work");
   const parsed = restockSchema.safeParse(fields(fd));
-  if (!parsed.success) return { error: firstError(parsed.error) };
+  if (!parsed.success) return firstError(parsed.error);
   const r = parsed.data;
   await db.$transaction((tx) =>
     adjustStock(tx, { partId, reason: "RESTOCK", change: r.quantity, unitCost: r.unitCost ?? null, note: r.note ?? null, userId: user.id }),
@@ -688,7 +697,7 @@ export async function restockPart(partId: string, _prev: FormState, fd: FormData
 export async function countPart(partId: string, _prev: FormState, fd: FormData): Promise<FormState> {
   const user = await requirePermission("work");
   const parsed = countSchema.safeParse(fields(fd));
-  if (!parsed.success) return { error: firstError(parsed.error) };
+  if (!parsed.success) return firstError(parsed.error);
   await db.$transaction((tx) =>
     adjustStock(tx, { partId, reason: "ADJUST", setTo: parsed.data.counted, note: parsed.data.note ?? "Counted", userId: user.id }),
   );
@@ -700,7 +709,7 @@ export async function countPart(partId: string, _prev: FormState, fd: FormData):
 export async function usePart(workOrderId: string, _prev: FormState, fd: FormData): Promise<FormState> {
   const user = await requirePermission("work");
   const parsed = usePartSchema.safeParse(fields(fd));
-  if (!parsed.success) return { error: firstError(parsed.error) };
+  if (!parsed.success) return firstError(parsed.error);
   const { partId, quantity } = parsed.data;
   try {
     await db.$transaction(async (tx) => {
@@ -709,7 +718,8 @@ export async function usePart(workOrderId: string, _prev: FormState, fd: FormDat
       await tx.partUsage.create({ data: { workOrderId, partId, quantity, unitCost: part.unitCost, usedById: user.id } });
     });
   } catch (e) {
-    if (e instanceof StockError || e instanceof FormError) return { error: e.message };
+    if (e instanceof StockError) return { error: e.message, field: "quantity" };
+    if (e instanceof FormError) return { error: e.message, field: e.field };
     throw e;
   }
   revalidatePath("/", "layout");
@@ -764,7 +774,7 @@ export async function stopTimer(workOrderId: string) {
 export async function addLabor(workOrderId: string, _prev: FormState, fd: FormData): Promise<FormState> {
   const user = await requirePermission("work");
   const parsed = laborSchema.safeParse(fields(fd));
-  if (!parsed.success) return { error: firstError(parsed.error) };
+  if (!parsed.success) return firstError(parsed.error);
   const { date, total, note } = parsed.data;
   try {
     await db.$transaction(async (tx) => {
@@ -774,7 +784,7 @@ export async function addLabor(workOrderId: string, _prev: FormState, fd: FormDa
       });
     });
   } catch (e) {
-    if (e instanceof FormError) return { error: e.message };
+    if (e instanceof FormError) return { error: e.message, field: e.field };
     throw e;
   }
   revalidatePath("/", "layout");
@@ -811,7 +821,7 @@ export async function deleteAttachment(attachmentId: string) {
 export async function updatePerson(userId: string, _prev: FormState, fd: FormData): Promise<FormState> {
   const me = await requirePermission("people");
   const role = String(fd.get("role") ?? "");
-  if (role !== "ADMIN" && role !== "TECH" && role !== "REQUESTER") return { error: "Pick a role" };
+  if (role !== "ADMIN" && role !== "TECH" && role !== "REQUESTER") return { error: "Pick a role", field: "role" };
   const active = fd.get("active") === "on";
   const emailDigest = fd.get("emailDigest") === "on";
   const name = String(fd.get("name") ?? "").trim().slice(0, 100) || null;
@@ -841,16 +851,16 @@ export async function updatePerson(userId: string, _prev: FormState, fd: FormDat
 export async function addPerson(_prev: FormState, fd: FormData): Promise<FormState> {
   const me = await requirePermission("people");
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
-  if (!isAllowedEmail(email)) return { error: "Use a company email address." };
+  if (!isAllowedEmail(email)) return { error: "Use a company email address.", field: "email" };
   const role = String(fd.get("role") ?? "");
-  if (role !== "ADMIN" && role !== "TECH" && role !== "REQUESTER") return { error: "Pick a role" };
+  if (role !== "ADMIN" && role !== "TECH" && role !== "REQUESTER") return { error: "Pick a role", field: "role" };
   const name = String(fd.get("name") ?? "").trim().slice(0, 100) || null;
   if (fd.get("how") === "invite") {
     let user;
     try {
       user = await db.user.create({ data: { email, name, role } });
     } catch (e) {
-      if (isUniqueViolation(e)) return { error: "That person is already here. Open their row above to invite them or set their password." };
+      if (isUniqueViolation(e)) return { error: "That person is already here. Open their row above to invite them or set their password.", field: "email" };
       throw e;
     }
     const sent = await sendInvite(user, { name: me.name || me.email, email: me.email }, await appUrl(), ORG_NAME);
@@ -864,12 +874,12 @@ export async function addPerson(_prev: FormState, fd: FormData): Promise<FormSta
   }
   const password = String(fd.get("password") ?? "");
   const problem = passwordProblem(password);
-  if (problem) return { error: `Starting password: ${problem}` };
+  if (problem) return { error: problem, field: "password" };
   const hash = await hashPassword(password);
   try {
     await db.user.create({ data: { email, name, role, password: { create: { hash } } } });
   } catch (e) {
-    if (isUniqueViolation(e)) return { error: "That person is already here. Open their row above to set their password." };
+    if (isUniqueViolation(e)) return { error: "That person is already here. Open their row above to set their password.", field: "email" };
     throw e;
   }
   revalidatePath("/people");
@@ -895,8 +905,8 @@ export async function acceptInvite(token: string, _prev: FormState, fd: FormData
   if (!user) return { error: "This invite has expired or was already used. Ask your admin for a new one." };
   const password = String(fd.get("password") ?? "");
   const problem = passwordProblem(password);
-  if (problem) return { error: problem };
-  if (password !== String(fd.get("confirm") ?? "")) return { error: "The two passwords don't match." };
+  if (problem) return { error: problem, field: "password" };
+  if (password !== String(fd.get("confirm") ?? "")) return { error: "The two passwords don't match.", field: "confirm" };
   if (!(await redeemInvite(token, user.id, await hashPassword(password)))) return { error: "This invite was already used. Sign in with your password instead." };
   await startSession(user.id);
   redirect("/");
@@ -908,7 +918,7 @@ export async function setPersonPassword(userId: string, _prev: FormState, fd: Fo
   const me = await requirePermission("people");
   const password = String(fd.get("password") ?? "");
   const problem = passwordProblem(password);
-  if (problem) return { error: problem };
+  if (problem) return { error: problem, field: "password" };
   const hash = await hashPassword(password);
   await db.password.upsert({ where: { userId }, create: { userId, hash }, update: { hash } });
   await db.verificationToken.deleteMany({ where: { identifier: inviteKey(userId) } });
@@ -926,12 +936,12 @@ export async function changeMyPassword(_prev: FormState, fd: FormData): Promise<
   const me = await requireUser();
   const current = await db.password.findUnique({ where: { userId: me.id } });
   if (current && !(await verifyPassword(String(fd.get("current") ?? ""), current.hash))) {
-    return { error: "Your current password isn't right." };
+    return { error: "Your current password isn't right.", field: "current" };
   }
   const password = String(fd.get("password") ?? "");
   const problem = passwordProblem(password);
-  if (problem) return { error: problem };
-  if (password !== String(fd.get("confirm") ?? "")) return { error: "The two new passwords don't match." };
+  if (problem) return { error: problem, field: "password" };
+  if (password !== String(fd.get("confirm") ?? "")) return { error: "The two new passwords don't match.", field: "confirm" };
   const hash = await hashPassword(password);
   await db.password.upsert({ where: { userId: me.id }, create: { userId: me.id, hash }, update: { hash } });
   await db.verificationToken.deleteMany({ where: { identifier: inviteKey(me.id) } });
@@ -970,7 +980,7 @@ export async function sendDigestNow() {
 export async function saveTemplate(templateId: string | null, _prev: FormState, fd: FormData): Promise<FormState> {
   await requirePermission("manage");
   const parsed = templateSchema.safeParse(fields(fd));
-  if (!parsed.success) return { error: firstError(parsed.error) };
+  if (!parsed.success) return firstError(parsed.error);
   const items = checklistFromForm(fd.get("checklist"));
   if (!items) return { error: "The checklist couldn't be read — please try again" };
   if (items.length === 0) return { error: "Add at least one checklist item" };
@@ -978,7 +988,7 @@ export async function saveTemplate(templateId: string | null, _prev: FormState, 
   const clash = await db.checklistTemplate.findFirst({
     where: { name: { equals: data.name, mode: "insensitive" }, ...(templateId && { id: { not: templateId } }) },
   });
-  if (clash) return { error: `There's already a template called "${clash.name}"` };
+  if (clash) return { error: `There's already a template called "${clash.name}"`, field: "name" };
 
   let id: string;
   try {
@@ -992,7 +1002,7 @@ export async function saveTemplate(templateId: string | null, _prev: FormState, 
       return t.id;
     });
   } catch (e) {
-    if (isUniqueViolation(e)) return { error: `There's already a template called "${data.name}"` };
+    if (isUniqueViolation(e)) return { error: `There's already a template called "${data.name}"`, field: "name" };
     throw e;
   }
   revalidatePath("/", "layout");
@@ -1020,7 +1030,7 @@ export async function markAllNotificationsRead() {
 export type ImportKind = "assets" | "parts" | "schedules" | "contacts";
 
 async function planImport(kind: ImportKind, text: string) {
-  if (text.length > MAX_IMPORT_BYTES) return { plan: null, error: "That file is too big — import up to 2 MB at a time." };
+  if (text.length > MAX_IMPORT_BYTES) return { plan: null, error: IMPORT_TOO_BIG };
   const table = parseCsv(text);
   if (kind === "assets") {
     const [assets, locations] = await Promise.all([
@@ -1085,7 +1095,7 @@ export async function runImport(kind: ImportKind, text: string): Promise<{ error
     revalidatePath("/", "layout");
     return result;
   } catch (e) {
-    if (isUniqueViolation(e)) return { error: "Another change to the same asset tags or part numbers happened at the same time. Check the preview again and re-import." };
+    if (isUniqueViolation(e)) return { error: "Another change to the same asset tags or part numbers happened at the same time. Check the file again, then import it." };
     throw e;
   }
 }

@@ -30,8 +30,7 @@ export function UsePartForm({ action, parts }: { action: Action; parts: Pick<Par
   }
   return (
     <QuickForm action={action} className="flex flex-wrap items-end gap-2">
-      <label className="min-w-0 flex-1">
-        <span className="mb-1 block text-sm font-medium text-neutral-700">Use a part</span>
+      <Field label="Use a part" className="min-w-40 flex-1">
         <select name="partId" required defaultValue="" className="input">
           <option value="" disabled>
             Pick a part…
@@ -43,11 +42,10 @@ export function UsePartForm({ action, parts }: { action: Action; parts: Pick<Par
             </option>
           ))}
         </select>
-      </label>
-      <label>
-        <span className="mb-1 block text-sm font-medium text-neutral-700">Qty</span>
+      </Field>
+      <Field label="Qty">
         <input name="quantity" type="number" step="any" min="0" defaultValue="1" required className="input w-24" />
-      </label>
+      </Field>
       <SubmitButton className="btn-secondary">Add</SubmitButton>
       <button type="button" onClick={() => setOpen(false)} className="btn-secondary">
         Done
@@ -59,18 +57,15 @@ export function UsePartForm({ action, parts }: { action: Action; parts: Pick<Par
 export function RestockForm({ action, unit, unitCost }: { action: Action; unit: string; unitCost: number | null }) {
   return (
     <QuickForm action={action} className="flex flex-wrap items-end gap-2">
-      <label>
-        <span className="mb-1 block text-sm font-medium text-neutral-700">Received ({unit})</span>
+      <Field label={`Received (${unit})`}>
         <input name="quantity" type="number" step="any" min="0" required className="input w-28" />
-      </label>
-      <label>
-        <span className="mb-1 block text-sm font-medium text-neutral-700">Unit cost</span>
+      </Field>
+      <Field label="Unit cost">
         <input name="unitCost" type="number" step="0.01" min="0" defaultValue={unitCost ?? ""} placeholder="$" className="input w-28" />
-      </label>
-      <label className="min-w-0 flex-1">
-        <span className="mb-1 block text-sm font-medium text-neutral-700">Note</span>
+      </Field>
+      <Field label="Note" className="min-w-40 flex-1">
         <input name="note" placeholder="PO / vendor (optional)" className="input" />
-      </label>
+      </Field>
       <SubmitButton className="btn-primary">Restock</SubmitButton>
     </QuickForm>
   );
@@ -79,14 +74,12 @@ export function RestockForm({ action, unit, unitCost }: { action: Action; unit: 
 export function CountForm({ action, unit }: { action: Action; unit: string }) {
   return (
     <QuickForm action={action} className="flex flex-wrap items-end gap-2">
-      <label>
-        <span className="mb-1 block text-sm font-medium text-neutral-700">Counted ({unit})</span>
+      <Field label={`Counted (${unit})`}>
         <input name="counted" type="number" step="any" min="0" required className="input w-28" />
-      </label>
-      <label className="min-w-0 flex-1">
-        <span className="mb-1 block text-sm font-medium text-neutral-700">Note</span>
+      </Field>
+      <Field label="Note" className="min-w-40 flex-1">
         <input name="note" placeholder="e.g. Monthly count" className="input" />
-      </label>
+      </Field>
       <SubmitButton className="btn-secondary">Set count</SubmitButton>
     </QuickForm>
   );

@@ -114,7 +114,7 @@ export default async function PeoplePage({
               </p>
             )}
             {sp.sent !== undefined && (
-              <p className={sp.error ? "text-red-700" : "text-emerald-800"}>
+              <p role={sp.error ? "alert" : "status"} className={sp.error ? "text-red-700" : "text-emerald-800"}>
                 Sent {sp.sent}, nothing to report for {sp.skipped}.{sp.error ? ` Problem: ${sp.error}` : ""}
               </p>
             )}

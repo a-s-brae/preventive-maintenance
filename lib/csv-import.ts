@@ -12,6 +12,7 @@ import { flattenTree, wouldCycle } from "@/lib/tree";
 
 export const MAX_IMPORT_ROWS = 2000;
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
+export const IMPORT_TOO_BIG = "That file is too big. Import up to 2 MB at a time.";
 
 // ─── CSV ─────────────────────────────────────────────────────────────────────
 
@@ -440,7 +441,10 @@ export function planContactImport(table: string[][], existing: { id: string; ser
     const skip = (message: string) => out.rows.push({ line, name, action: "skip", messages: [message] });
     if (!get("service")) return skip("Service is empty");
     const parsed = contactSchema.safeParse({ service: get("service"), name: get("name"), phones: get("phones") ?? "", person: get("person"), address: get("address"), notes: get("notes") });
-    if (!parsed.success) return skip(firstError(parsed.error));
+    if (!parsed.success) {
+      const { error, field } = firstError(parsed.error);
+      return skip(`${CONTACT_COLUMNS[field as keyof typeof CONTACT_COLUMNS][0]}: ${error}`);
+    }
     const first = seen.get(key(parsed.data));
     if (first) return skip(`Also on line ${first}`);
     seen.set(key(parsed.data), line);

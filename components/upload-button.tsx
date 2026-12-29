@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { ALLOWED_TYPES, fileType, MAX_BYTES, PIECE_BYTES } from "@/lib/files";
+import { FormError } from "./form";
 
 /** Longest side, in pixels, that photos are shrunk to before uploading. */
 const MAX_SIDE = 1600;
@@ -25,12 +26,15 @@ async function shrinkImage(file: File): Promise<File> {
 
 type Target = { workOrderId: string } | { assetId: string };
 
-/** Upload one file, in pieces. Returns what went wrong, or null. */
+/** The connection went, perhaps after the file arrived. */
+export const LOST = "We lost the connection, so it may not have been added. Reload this page to check before adding it again.";
+
+/** Upload one file, in pieces. Returns what went wrong (without the file's name), or null. */
 export async function uploadFile(original: File, target: Target): Promise<string | null> {
-  const file = await shrinkImage(original);
-  if (file.size > MAX_BYTES) return `${original.name} is too big (${MAX_BYTES / 1024 / 1024} MB max)`;
-  let id = "";
   try {
+    const file = await shrinkImage(original);
+    if (file.size > MAX_BYTES) return `Too big (${MAX_BYTES / 1024 / 1024} MB max)`;
+    let id = "";
     for (let part = 0; part === 0 || part * PIECE_BYTES < file.size; part++) {
       const body = new FormData();
       body.set("file", file.slice(part * PIECE_BYTES, (part + 1) * PIECE_BYTES), file.name);
@@ -41,12 +45,12 @@ export async function uploadFile(original: File, target: Target): Promise<string
       for (const [k, v] of Object.entries(target)) body.set(k, v);
       const res = await fetch("/api/files", { method: "POST", body });
       const reply = await res.json().catch(() => null);
-      if (!res.ok) return reply?.error ?? `Couldn't upload ${original.name}`;
+      if (!res.ok) return reply?.error ?? "Something went wrong. Try again.";
       id = reply.id;
     }
     return null;
   } catch {
-    return `Couldn't upload ${original.name} — check your connection`;
+    return LOST;
   }
 }
 
@@ -54,24 +58,30 @@ export function UploadButton({ target }: { target: Target }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ name: string; problem: string }[]>([]);
 
   async function upload(files: FileList) {
-    setError(null);
+    setFailed([]);
     const list = [...files];
+    let lost = false;
     for (const [i, original] of list.entries()) {
       setStatus(list.length > 1 ? `Uploading ${i + 1} of ${list.length}…` : "Uploading…");
       const problem = await uploadFile(original, target);
-      if (problem) setError(problem);
+      if (problem) setFailed((all) => [...all, { name: original.name, problem }]);
+      if (problem === LOST) lost = true;
     }
     setStatus(null);
     if (input.current) input.current.value = "";
-    router.refresh();
+    // Without a connection, a refresh would replace the page, and this list, with the browser's error.
+    if (!lost) router.refresh();
   }
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <label className={`btn-secondary cursor-pointer ${status ? "pointer-events-none opacity-60" : ""}`}>
+      <span role="status" className="sr-only">
+        {status}
+      </span>
+      <label className={`btn-secondary cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-500 ${status ? "pointer-events-none opacity-60" : ""}`}>
         {status ?? "+ Add photo or document"}
         <input
           ref={input}
@@ -82,7 +92,22 @@ export function UploadButton({ target }: { target: Target }) {
           onChange={(e) => e.target.files?.length && upload(e.target.files)}
         />
       </label>
-      {error && <span className="text-sm text-red-700">{error}</span>}
+      {failed.length > 0 && !status && (
+        <FormError
+          error={
+            <>
+              <p className="font-medium">{failed.length === 1 ? "1 file had a problem:" : `${failed.length} files had a problem:`}</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 break-words">
+                {failed.map((f, i) => (
+                  <li key={i}>
+                    {f.name}: {f.problem}
+                  </li>
+                ))}
+              </ul>
+            </>
+          }
+        />
+      )}
     </div>
   );
 }

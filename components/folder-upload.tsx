@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { fileType } from "@/lib/files";
 import { matchFolder, type FolderAsset, type FolderMatch } from "@/lib/folder-match";
-import { uploadFile } from "./upload-button";
+import { FormError } from "./form";
+import { LOST, uploadFile } from "./upload-button";
 
-type Row = FolderMatch & { file: File; done?: boolean };
+type Row = FolderMatch & { file: File; done?: boolean; /** The upload was tried and didn't work. */ failed?: boolean };
 
 /** Pick a folder → see which machine each file goes to → attach them. */
 export function FolderUpload({ assets }: { assets: FolderAsset[] }) {
@@ -22,16 +23,19 @@ export function FolderUpload({ assets }: { assets: FolderAsset[] }) {
   };
 
   const ready = rows?.filter((r) => !r.problem && !r.done) ?? [];
+  const failed = rows?.filter((r) => r.failed).length ?? 0;
   const done = rows?.filter((r) => r.done).length ?? 0;
 
   async function attach() {
+    let lost = false;
     for (const [i, row] of ready.entries()) {
       setProgress(`Attaching ${i + 1} of ${ready.length}…`);
       const problem = await uploadFile(row.file, { assetId: row.asset!.id });
-      setRows((all) => all!.map((r) => (r.path === row.path ? { ...r, problem, done: !problem } : r)));
+      if (problem === LOST) lost = true;
+      setRows((all) => all!.map((r) => (r.path === row.path ? { ...r, problem, done: !problem, failed: !!problem } : r)));
     }
     setProgress(null);
-    router.refresh();
+    if (!lost) router.refresh(); // see UploadButton
   }
 
   return (
@@ -71,6 +75,11 @@ export function FolderUpload({ assets }: { assets: FolderAsset[] }) {
               </tbody>
             </table>
           </div>
+          {failed > 0 && !progress && (
+            <FormError
+              error={`${failed} ${failed === 1 ? "file" : "files"} had a problem: see the list. To try again, reload this page and pick the same folder. Files that did attach are skipped.`}
+            />
+          )}
           <div className="flex flex-wrap items-center gap-3">
             {(ready.length > 0 || progress) && (
               <button type="button" onClick={attach} disabled={!!progress} className="btn-primary">

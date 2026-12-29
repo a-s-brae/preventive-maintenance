@@ -363,7 +363,7 @@ function SearchBox() {
           type="search"
           placeholder="Search"
           aria-label="Search work orders, equipment, parts, requests and contacts"
-          className="h-8 w-44 rounded-lg border border-transparent bg-neutral-100 pr-12 pl-8 text-sm text-ink placeholder:text-neutral-500 focus:border-accent-300 pointer-coarse:text-base focus:bg-white focus:ring-2 focus:ring-accent-100 focus:outline-none lg:w-52 [&::-webkit-search-cancel-button]:hidden"
+          className="h-8 w-44 rounded-lg border border-transparent bg-neutral-100 pr-12 pl-8 text-sm text-ink placeholder:text-neutral-500 focus:border-accent-500 pointer-coarse:text-base focus:bg-white focus:ring-2 focus:ring-accent-300 focus:outline-none lg:w-52 [&::-webkit-search-cancel-button]:hidden"
         />
         <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 font-sans text-xs text-neutral-500">{mac ? "⌘K" : "Ctrl K"}</kbd>
       </form>
@@ -381,7 +381,11 @@ function NewMenu({ admin }: { admin: boolean }) {
   useEffect(() => {
     if (!open) return;
     const onClick = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      ref.current?.querySelector("button")?.focus();
+    };
     document.addEventListener("mousedown", onClick);
     window.addEventListener("keydown", onKey);
     return () => {
@@ -401,13 +405,13 @@ function NewMenu({ admin }: { admin: boolean }) {
   ];
   return (
     <div ref={ref} className="relative" data-tour="new">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="New" className="btn-primary h-8 gap-1 px-2 max-md:h-11 max-md:min-w-11 sm:px-3 pointer-coarse:h-11 pointer-coarse:min-w-11">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="New" className="btn-primary h-8 gap-1 px-2 max-md:h-11 max-md:min-w-11 sm:px-3 pointer-coarse:h-11 pointer-coarse:min-w-11">
         <Icon name="plus" className="size-4" />
         <span className="hidden sm:inline">New</span>
       </button>
-      <div role="menu" hidden={!open} className="menu absolute right-0 z-50 mt-1 w-52 overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-neutral-200">
+      <div hidden={!open} className="menu absolute right-0 z-50 mt-1 w-52 overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-neutral-200">
         {items.map((item) => (
-          <Link key={item.href} role="menuitem" href={item.href} onClick={() => setOpen(false)} className="block px-3 py-2 text-sm text-ink hover:bg-neutral-50">
+          <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className="-outline-offset-2 block px-3 py-2 text-sm text-ink hover:bg-neutral-50">
             {item.label}
           </Link>
         ))}

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { AuthError } from "next-auth";
 import { currentUser, isAllowedEmail, localLogin, signIn, signInWithPassword, takeLocalLink, type PasswordSignIn } from "@/auth";
 import { Icon, type IconName } from "@/components/icons";
+import { FormError } from "@/components/form";
 import { LoginForm, PasswordForm, type LoginState } from "@/components/login-form";
 import { db } from "@/lib/db";
 import { emailConfigured } from "@/lib/mailer";
@@ -70,7 +71,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <Mark className="mb-10 lg:hidden" />
           <h1 className="text-xl font-semibold text-ink">Sign in</h1>
           <p className="mt-1 mb-6 text-sm text-neutral-600">Use your work email and your password.</p>
-          {error && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{ERRORS[error] ?? GENERIC_ERROR}</p>}
+          {error && (
+            <div className="mb-4">
+              <FormError error={ERRORS[error] ?? GENERIC_ERROR} />
+            </div>
+          )}
           <PasswordForm action={passwordSignIn} next={next} />
           {emailLink && (
             <div className="mt-8 border-t border-neutral-200/70 pt-6">

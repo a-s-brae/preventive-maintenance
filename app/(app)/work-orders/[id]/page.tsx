@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { requirePermission } from "@/auth";
 import Link from "@/components/link";
 import { notFound } from "next/navigation";
@@ -61,85 +62,77 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
     </ButtonForm>
   );
 
-  const details: [string, React.ReactNode][] = [
+  // Someone with no name yet shows as the first part of their email; the whole address wouldn't fit.
+  const person = (u: Parameters<typeof userLabel>[0]) => <span title={u?.email}>{u && !u.name ? u.email.split("@")[0] : userLabel(u)}</span>;
+  const minutes = totalMinutes(wo.labor);
+  const cost = partsCost(wo.partUsages);
+  const interval = wo.pmTask && describeInterval(wo.pmTask, wo.asset.meterUnit).replace(/^./, (c) => c.toUpperCase());
+  // The machine, its location and the due status are at the top of the page. Rows with nothing to say are left out.
+  const details = (
     [
-      "Asset",
-      <Link key="a" href={`/assets/${wo.asset.id}`} className="link">
-        {wo.asset.name}
-      </Link>,
-    ],
-    ["Location", wo.asset.location?.name ?? "—"],
-    ["Type", TYPE_LABEL[wo.type]],
-    ["Priority", <PriorityText key="p" priority={wo.priority} />],
-    ["Assigned to", userLabel(wo.assignedTo)],
-    [
-      "Due",
-      complete ? (
-        <WoDueText key="d" dueDate={wo.dueDate} dueMeter={wo.dueMeter} daysLeft={null} meterUnit={wo.asset.meterUnit} />
-      ) : (
-        <span key="d" className="inline-flex flex-col items-end gap-1">
-          {due.status !== "NO_SCHEDULE" && <StatusBadge status={due.status} />}
-          <WoDueText dueDate={wo.dueDate} dueMeter={wo.dueMeter} daysLeft={due.daysLeft} meterLeft={due.meterLeft} meterUnit={wo.asset.meterUnit} />
-        </span>
-      ),
-    ],
-    ...(wo.pmTask
-      ? ([
-          [
-            "PM schedule",
-            canManage ? (
-              <Link key="pm" href={`/tasks/${wo.pmTask.id}/edit`} className="link">
-                {describeInterval(wo.pmTask, wo.asset.meterUnit)}
-              </Link>
-            ) : (
-              describeInterval(wo.pmTask, wo.asset.meterUnit)
-            ),
-          ],
-        ] as [string, React.ReactNode][])
-      : []),
-    ...(wo.pmTask?.estimatedMinutes ? ([["Estimated time", `${wo.pmTask.estimatedMinutes} min`]] as [string, React.ReactNode][]) : []),
-    ...(wo.request
-      ? ([
-          [
-            "From request",
-            <Link key="req" href={`/requests/${wo.request.id}`} className="link">
+      [
+        !wo.pmTask && ["Type", TYPE_LABEL[wo.type]],
+        wo.priority !== "NONE" && ["Priority", <PriorityText key="p" priority={wo.priority} />],
+        ["Assigned to", person(wo.assignedTo)],
+        (wo.dueDate || wo.dueMeter != null) && [
+          "Due",
+          <Fragment key="d">
+            {wo.dueDate && (
+              <span className="block">{complete ? formatDate(wo.dueDate) : <WoDueText dueDate={wo.dueDate} dueMeter={null} daysLeft={due.daysLeft} meterUnit={null} />}</span>
+            )}
+            {wo.dueMeter != null && (
+              <span className="block">
+                {wo.dueDate && "or "}
+                <WoDueText dueDate={null} dueMeter={wo.dueMeter} daysLeft={null} meterLeft={complete ? null : due.meterLeft} meterUnit={wo.asset.meterUnit} />
+              </span>
+            )}
+          </Fragment>,
+        ],
+        wo.pmTask && [
+          "Schedule",
+          canManage ? (
+            <Link key="pm" href={`/tasks/${wo.pmTask.id}/edit`} className="link">
+              {interval}
+            </Link>
+          ) : (
+            interval
+          ),
+        ],
+        wo.pmTask?.estimatedMinutes && ["Estimate", formatMinutes(wo.pmTask.estimatedMinutes)],
+        wo.request && [
+          "Request",
+          <Fragment key="req">
+            <Link href={`/requests/${wo.request.id}`} className="link">
               {requestNumber(wo.request.number)}
-              {wo.request.requestedBy ? ` by ${userLabel(wo.request.requestedBy)}` : ""}
-            </Link>,
-          ],
-        ] as [string, React.ReactNode][])
-      : []),
-    ...(wo.followUpOf
-      ? ([
-          [
-            "Follow-up of",
-            <Link key="fuo" href={`/work-orders/${wo.followUpOf.id}`} className="link">
-              {woNumber(wo.followUpOf.number)}
-            </Link>,
-          ],
-        ] as [string, React.ReactNode][])
-      : []),
-    ...(wo.followUps.length
-      ? ([
-          [
-            "Follow-up work",
-            <span key="fu" className="inline-flex flex-col items-end gap-1">
-              {wo.followUps.map((f) => (
-                <Link key={f.id} href={`/work-orders/${f.id}`} className="link">
-                  {woNumber(f.number)} · {STATUS_LABEL[f.status]}
-                </Link>
-              ))}
-            </span>,
-          ],
-        ] as [string, React.ReactNode][])
-      : []),
-    ["Created", `${formatDate(wo.createdAt)}${wo.createdBy ? ` by ${userLabel(wo.createdBy)}` : wo.type === "PM" ? " by PM schedule" : ""}`],
-    ...(wo.startedAt ? ([["Started", formatDate(wo.startedAt)]] as [string, React.ReactNode][]) : []),
-    ...(complete ? ([["Completed", `${formatDate(wo.completedAt)} by ${userLabel(wo.completedBy)}`]] as [string, React.ReactNode][]) : []),
-    ...(wo.meterReading != null ? ([["Meter at completion", `${formatNumber(wo.meterReading)} ${wo.asset.meterUnit ?? ""}`]] as [string, React.ReactNode][]) : []),
-    ["Time logged", formatMinutes(totalMinutes(wo.labor))],
-    ["Parts cost", formatMoney(partsCost(wo.partUsages))],
-  ];
+            </Link>
+            {wo.request.requestedBy && <> by {person(wo.request.requestedBy)}</>}
+          </Fragment>,
+        ],
+        wo.followUpOf && [
+          "Follows up",
+          <Link key="fuo" href={`/work-orders/${wo.followUpOf.id}`} className="link">
+            {woNumber(wo.followUpOf.number)}
+          </Link>,
+        ],
+        wo.followUps.length > 0 && [
+          "Follow-ups",
+          wo.followUps.map((f) => (
+            <Link key={f.id} href={`/work-orders/${f.id}`} className="link block">
+              {woNumber(f.number)} · {STATUS_LABEL[f.status]}
+            </Link>
+          )),
+        ],
+      ],
+      [
+        ["Created", <Fragment key="c">{formatDate(wo.createdAt)}{wo.createdBy && <> by {person(wo.createdBy)}</>}</Fragment>],
+        wo.startedAt && ["Started", formatDate(wo.startedAt)],
+        complete && ["Completed", <Fragment key="done">{formatDate(wo.completedAt)}{wo.completedBy && <> by {person(wo.completedBy)}</>}</Fragment>],
+        wo.meterReading != null && ["Meter", `${formatNumber(wo.meterReading)} ${wo.asset.meterUnit ?? ""}`],
+        minutes > 0 && ["Time", formatMinutes(minutes)],
+        cost > 0 && ["Parts", formatMoney(cost)],
+      ],
+    ] as (false | null | undefined | 0 | [string, React.ReactNode])[][]
+  ).map((group) => group.filter((row) => !!row));
 
   return (
     <>
@@ -241,14 +234,18 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
         </div>
         <div className="self-start @3xl:sticky @3xl:top-20">
           <Card title="Details">
-            <dl className="space-y-2.5 text-sm">
-              {details.map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-4">
-                  <dt className="text-neutral-500">{k}</dt>
-                  <dd className="text-right">{v}</dd>
-                </div>
+            <div className="divide-y divide-neutral-200/70 text-sm">
+              {details.map((rows, i) => (
+                <dl key={i} className="space-y-2.5 py-4 first:pt-0 last:pb-0">
+                  {rows.map(([k, v]) => (
+                    <div key={k} className="grid grid-cols-[5.25rem_1fr] gap-3">
+                      <dt className="text-neutral-500">{k}</dt>
+                      <dd className="min-w-0 break-words text-ink">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
               ))}
-            </dl>
+            </div>
           </Card>
         </div>
       </div>

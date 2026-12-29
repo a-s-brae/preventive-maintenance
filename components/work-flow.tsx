@@ -12,7 +12,7 @@ export interface Step {
 /** Doing a work order, start to finish. */
 export const WORK_ORDER_STEPS: Step[] = [
   { icon: "clipboard", title: "Open it", text: "From Needs attention on the dashboard, or Work orders → Assigned to me." },
-  { icon: "play", title: "Start work", text: "Press Start work — or ⏱ Start timer to log your time as you go. Everyone sees it's In progress." },
+  { icon: "play", title: "Start work", text: "Press Start work — or ⏱ Start timer to log your time as you go. Everyone sees it's In progress, and it's yours if nobody had it." },
   { icon: "list", title: "Work the checklist", text: "Answers save as you go. Add the parts you used, and photos." },
   { icon: "check", title: "Mark it complete", text: "Say what you did. For a PM, the next one is scheduled by itself." },
 ];

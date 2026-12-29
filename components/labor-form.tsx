@@ -1,22 +1,14 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { toDateInput, type FormState } from "@/lib/forms";
-import { FormError, SubmitButton } from "./form";
+import { ActionForm, SubmitButton } from "./form";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
 
 /** Log time after the fact. Collapsed behind a link until needed. */
 export function AddLaborForm({ action }: { action: Action }) {
   const [open, setOpen] = useState(false);
-  const [state, formAction] = useActionState(action, undefined);
-  const ref = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state && !state.error) {
-      ref.current?.reset();
-      setOpen(false);
-    }
-  }, [state]);
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} className="text-sm text-accent-700 hover:underline">
@@ -25,7 +17,7 @@ export function AddLaborForm({ action }: { action: Action }) {
     );
   }
   return (
-    <form ref={ref} action={formAction} className="flex flex-wrap items-end gap-2">
+    <ActionForm action={action} className="flex flex-wrap items-end gap-2" onSaved={() => setOpen(false)}>
       <label>
         <span className="mb-1 block text-sm font-medium text-neutral-700">Hours</span>
         <input name="hours" type="number" min="0" max="24" className="input w-20" />
@@ -43,9 +35,6 @@ export function AddLaborForm({ action }: { action: Action }) {
         <input name="note" placeholder="Optional" className="input" />
       </label>
       <SubmitButton className="btn-secondary">Log time</SubmitButton>
-      <div className="basis-full">
-        <FormError error={state?.error} />
-      </div>
-    </form>
+    </ActionForm>
   );
 }

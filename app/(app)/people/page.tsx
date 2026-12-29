@@ -12,7 +12,7 @@ import { Avatar, displayName } from "@/components/avatar";
 import { Icon } from "@/components/icons";
 import { PersonForm } from "@/components/person-form";
 import { Card, PageHeader } from "@/components/ui";
-import { SubmitButton } from "@/components/form";
+import { ButtonForm, SubmitButton } from "@/components/form";
 
 export const dynamic = "force-dynamic";
 
@@ -123,11 +123,11 @@ export default async function PeoplePage({
                 Preview emails
               </Link>
               {emailConfigured() && (
-                <form action={sendDigestNow}>
+                <ButtonForm action={sendDigestNow}>
                   <SubmitButton className="btn-secondary" pendingText="Sending…">
                     Send now
                   </SubmitButton>
-                </form>
+                </ButtonForm>
               )}
             </div>
           </div>

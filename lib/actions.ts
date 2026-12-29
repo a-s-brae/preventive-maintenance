@@ -15,6 +15,7 @@ import { endDowntime, startDowntime } from "@/lib/downtime";
 import { sendDigests } from "@/lib/digest";
 import { minutesBetween, runningKey } from "@/lib/labor";
 import { adjustStock, StockError } from "@/lib/parts";
+import { applyMeterReading, correctLastReading, MeterError } from "@/lib/meter";
 import { can } from "@/lib/permissions";
 import {
   approveSchema,
@@ -46,7 +47,7 @@ import { ASSIGNABLE } from "@/lib/queries";
 import { loadSampleData } from "@/lib/sample-data";
 import { nextFixedCycle } from "@/lib/schedule";
 import { wouldCycle } from "@/lib/tree";
-import { followUpFor, openPmWorkOrder, refreshOpenPmWorkOrder, setMeterBaseline, syncPmWorkOrders, woNumber } from "@/lib/work-orders";
+import { followUpFor, openPmWorkOrder, refreshOpenPmWorkOrder, syncPmWorkOrders, woNumber } from "@/lib/work-orders";
 import { requestNumber } from "@/lib/downtime";
 
 const fields = (fd: FormData) => Object.fromEntries(fd.entries());
@@ -123,21 +124,6 @@ export async function deleteAsset(assetId: string) {
 
 type Tx = Prisma.TransactionClient;
 
-/** Record a reading and bump the asset's current meter. Readings must not go
- *  backwards — a replaced hour meter should be handled by editing the tasks'
- *  baselines, not by entering a lower number. */
-async function applyMeterReading(tx: Tx, assetId: string, value: number, userId: string, at: Date) {
-  const asset = await tx.asset.findUniqueOrThrow({ where: { id: assetId } });
-  if (asset.currentMeter != null && value < asset.currentMeter) {
-    throw new MeterError(`Reading ${value} is below the current meter (${asset.currentMeter})`);
-  }
-  await tx.meterReading.create({ data: { assetId, value, recordedById: userId, recordedAt: at } });
-  await tx.asset.update({ where: { id: assetId }, data: { currentMeter: value, meterUpdatedAt: at } });
-  await setMeterBaseline(tx, assetId, value);
-}
-
-class MeterError extends Error {}
-
 export async function recordMeter(assetId: string, _prev: FormState, fd: FormData): Promise<FormState> {
   const user = await requirePermission("work");
   const value = optMeter.safeParse(fd.get("value"));
@@ -145,6 +131,22 @@ export async function recordMeter(assetId: string, _prev: FormState, fd: FormDat
   if (value.data == null) return { error: "Enter a meter reading" };
   try {
     await db.$transaction((tx) => applyMeterReading(tx, assetId, value.data!, user.id, new Date()));
+  } catch (e) {
+    if (e instanceof MeterError) return { error: e.message };
+    throw e;
+  }
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/** Put right a last reading that was typed too high. `wrong` is the reading on the admin's screen. */
+export async function correctMeter(assetId: string, wrong: number, _prev: FormState, fd: FormData): Promise<FormState> {
+  const user = await requirePermission("manage");
+  const value = optMeter.safeParse(fd.get("value"));
+  if (!value.success) return { error: firstError(value.error) };
+  if (value.data == null) return { error: "Enter the right reading" };
+  try {
+    await db.$transaction((tx) => correctLastReading(tx, assetId, wrong, value.data!, user.id));
   } catch (e) {
     if (e instanceof MeterError) return { error: e.message };
     throw e;
@@ -223,8 +225,8 @@ export async function deleteTask(taskId: string) {
 
 /** Create a PM schedule's work order now, before it comes due. */
 export async function startPmNow(taskId: string) {
-  await requirePermission("work");
-  const wo = await openPmWorkOrder(db, taskId);
+  const user = await requirePermission("work");
+  const wo = await openPmWorkOrder(db, taskId, user.id);
   revalidatePath("/", "layout");
   redirect(`/work-orders/${wo.id}`);
 }
@@ -278,8 +280,16 @@ function notifyAssigned(tx: Tx, wo: { id: string; number: number; title: string;
   return notify(tx, [wo.assignedToId], { title: `${woNumber(wo.number)} assigned to you: ${wo.title}`, href: `/work-orders/${wo.id}` }, actorId);
 }
 
+/** Work starting: whoever starts a job nobody has takes it, so it's in their
+ *  list and others see who's on it. (Anyone who can do work can be assigned it.) */
+const startWork = (wo: { startedAt: Date | null; assignedToId: string | null }, userId: string) => ({
+  status: "IN_PROGRESS" as const,
+  startedAt: wo.startedAt ?? new Date(),
+  assignedToId: wo.assignedToId ?? userId,
+});
+
 export async function setWorkOrderStatus(workOrderId: string, status: "OPEN" | "IN_PROGRESS" | "ON_HOLD") {
-  await requirePermission("work");
+  const user = await requirePermission("work");
   // The type above isn't checked at runtime and actions can be called with any
   // arguments; completing goes through completeWorkOrder, which frees the PM slot.
   if (!["OPEN", "IN_PROGRESS", "ON_HOLD"].includes(status)) return;
@@ -290,7 +300,7 @@ export async function setWorkOrderStatus(workOrderId: string, status: "OPEN" | "
     if (wo.status === "COMPLETE") return;
     await tx.workOrder.update({
       where: { id: workOrderId },
-      data: { status, startedAt: status === "IN_PROGRESS" ? (wo.startedAt ?? new Date()) : wo.startedAt },
+      data: status === "IN_PROGRESS" ? startWork(wo, user.id) : { status },
     });
   });
   revalidatePath("/", "layout");
@@ -298,20 +308,21 @@ export async function setWorkOrderStatus(workOrderId: string, status: "OPEN" | "
 
 /** Save one checklist answer (and its note) on an open work order as it's
  *  entered, so a half-done PM keeps its answers. The first answer starts the
- *  work order. Returns `started` when it moved the work order to In progress. */
+ *  work order. */
 export async function saveChecklistAnswer(
   workOrderId: string,
   index: number,
   raw: string,
   note: string,
-): Promise<{ error?: string; started?: boolean }> {
-  await requirePermission("work");
+): Promise<{ error?: string }> {
+  const user = await requirePermission("work");
   try {
-    return await db.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       // Lock the row: two people answering different items at once must not
       // overwrite each other's answers.
       await tx.$queryRaw`SELECT id FROM "WorkOrder" WHERE id = ${workOrderId} FOR UPDATE`;
-      const wo = await tx.workOrder.findUniqueOrThrow({ where: { id: workOrderId } });
+      const wo = await tx.workOrder.findUnique({ where: { id: workOrderId } });
+      if (!wo) throw new FormError("This work order no longer exists");
       if (wo.status === "COMPLETE") throw new FormError("This work order is already complete");
       const items = parseChecklist(wo.checklist);
       const item = items[index];
@@ -331,14 +342,17 @@ export async function saveChecklistAnswer(
       const start = wo.status === "OPEN";
       await tx.workOrder.update({
         where: { id: wo.id },
-        data: { checklistResults: results, ...(start && { status: "IN_PROGRESS", startedAt: wo.startedAt ?? new Date() }) },
+        data: { checklistResults: results, ...(start && startWork(wo, user.id)) },
       });
-      return { started: start };
     });
   } catch (e) {
     if (e instanceof FormError) return { error: e.message };
     throw e;
   }
+  // Fresh header (it may have just started), and no old answers when someone
+  // leaves the page and comes back with the Back button.
+  revalidatePath(`/work-orders/${workOrderId}`);
+  return {};
 }
 
 /** Complete a work order. For PM work orders this also resets the schedule,
@@ -729,8 +743,8 @@ export async function startTimer(workOrderId: string) {
       data: [{ workOrderId, userId: user.id, startedAt: new Date(), runningKey: runningKey(user.id, workOrderId) }],
       skipDuplicates: true,
     });
-    if (wo.status !== "IN_PROGRESS") {
-      await tx.workOrder.update({ where: { id: wo.id }, data: { status: "IN_PROGRESS", startedAt: wo.startedAt ?? new Date() } });
+    if (wo.status !== "IN_PROGRESS" || !wo.assignedToId) {
+      await tx.workOrder.update({ where: { id: wo.id }, data: startWork(wo, user.id) });
     }
   });
   revalidatePath("/", "layout");

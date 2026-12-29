@@ -28,20 +28,28 @@ const helpLink = (
 /** An admin's steps to get a new system going. */
 export function SetupCard({ steps }: { steps: SetupStep[] }) {
   const p = setupProgress(steps);
+  if (p.complete) {
+    return (
+      <section aria-label="Setup" className="mb-6 flex items-center justify-between gap-3 rounded-2xl bg-surface px-5 py-3 text-sm sm:px-6">
+        <p>
+          <span className="font-medium text-ink">You&apos;re all set up.</span> <span className="text-neutral-600">PM work orders now come up by themselves.</span>
+        </p>
+        <Hide label="Hide" />
+      </section>
+    );
+  }
   return (
     <section data-tour="setup" aria-labelledby="setup-title" className="mb-6 rounded-2xl bg-surface p-5 sm:p-6">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <h2 id="setup-title" className="text-sm font-semibold text-ink">
-            {p.complete ? "You're all set up" : "Set up PM System"}
+            Set up PM System
           </h2>
           <p className="mt-0.5 text-xs text-neutral-500">
-            {p.complete
-              ? "PM work orders now come up by themselves. Keep an eye on Needs attention."
-              : `${p.done} of ${p.total} done — these tick off by themselves as you go.`}
+            {p.done} of {p.total} done — these tick off by themselves as you go.
           </p>
         </div>
-        <Hide label={p.complete ? "Hide" : "Hide for now"} />
+        <Hide label="Hide for now" />
       </div>
       <div
         className="mb-2 h-1.5 overflow-hidden rounded-full bg-accent-100"

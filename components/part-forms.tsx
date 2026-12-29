@@ -1,27 +1,19 @@
 "use client";
 
 import type { Part } from "@prisma/client";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { FormState } from "@/lib/forms";
 import { formatQty } from "@/lib/parts";
-import { ActionForm, Field, FormError, SubmitButton } from "./form";
+import { ActionForm, Field, SubmitButton } from "./form";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
 
 /** A small form that clears itself after it succeeds (restock, count, use part). */
 function QuickForm({ action, children, className }: { action: Action; children: React.ReactNode; className?: string }) {
-  const [state, formAction] = useActionState(action, undefined);
-  const ref = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state && !state.error) ref.current?.reset();
-  }, [state]);
   return (
-    <form ref={ref} action={formAction} className={className}>
+    <ActionForm action={action} className={className} onSaved={(form) => form.reset()}>
       {children}
-      <div className="basis-full">
-        <FormError error={state?.error} />
-      </div>
-    </form>
+    </ActionForm>
   );
 }
 

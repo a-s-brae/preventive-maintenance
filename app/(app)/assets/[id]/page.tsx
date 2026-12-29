@@ -3,7 +3,7 @@ import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { markAssetDown, markAssetUp, recordMeter, startPmNow } from "@/lib/actions";
+import { correctMeter, markAssetDown, markAssetUp, recordMeter, startPmNow } from "@/lib/actions";
 import { downtimeHours, formatDateTime, formatDuration, requestNumber } from "@/lib/downtime";
 import { formatDate, formatNumber } from "@/lib/forms";
 import { getLocationTree, getOpenWorkOrders, getPmSchedules, userLabel, workOrderInclude } from "@/lib/queries";
@@ -14,10 +14,10 @@ import { can } from "@/lib/permissions";
 import { Attachments } from "@/components/attachments";
 import { DownForm } from "@/components/down-form";
 import { MoreMenu } from "@/components/more-menu";
-import { MeterForm } from "@/components/meter-form";
+import { CorrectMeterForm, MeterForm } from "@/components/meter-form";
 import { CompletedWorkOrderTable, OpenWorkOrderList } from "@/components/work-order-table";
 import { ButtonLink, Card, DownBadge, DueText, Empty, StatusBadge, StatusDot, TabTitle, Tabs } from "@/components/ui";
-import { SubmitButton } from "@/components/form";
+import { ButtonForm, SubmitButton } from "@/components/form";
 
 export const dynamic = "force-dynamic";
 
@@ -116,11 +116,11 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
             )}
           </div>
           {canWork && (
-            <form action={markAssetUp.bind(null, asset.id)}>
+            <ButtonForm action={markAssetUp.bind(null, asset.id)}>
               <SubmitButton className="btn-primary">
                 Mark back up
               </SubmitButton>
-            </form>
+            </ButtonForm>
           )}
         </div>
       )}
@@ -141,7 +141,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
       {tab === "work-orders" && <WorkOrdersTab assetId={asset.id} />}
       {tab === "pm" && <PmTab assetId={asset.id} meterUnit={asset.meterUnit} assetActive={asset.status === "ACTIVE"} canManage={canManage} canWork={canWork} />}
       {tab === "downtime" && <DowntimeTab downtimes={asset.downtimes} now={now} />}
-      {tab === "meter" && asset.meterUnit && <MeterTab assetId={asset.id} meterUnit={asset.meterUnit} currentMeter={asset.currentMeter} updatedAt={asset.meterUpdatedAt} canWork={canWork} />}
+      {tab === "meter" && asset.meterUnit && <MeterTab assetId={asset.id} meterUnit={asset.meterUnit} currentMeter={asset.currentMeter} updatedAt={asset.meterUpdatedAt} canWork={canWork} canManage={canManage} />}
       {tab === "files" && <FilesTab assetId={asset.id} meId={me.id} canWork={canWork} canManage={canManage} />}
     </>
   );
@@ -294,11 +294,11 @@ async function PmTab({
                       task.active &&
                       assetActive &&
                       canWork && (
-                        <form action={startPmNow.bind(null, task.id)}>
+                        <ButtonForm action={startPmNow.bind(null, task.id)}>
                           <SubmitButton className="link text-sm" title="Create the work order now, before it's due" pendingText="Creating…">
                             Start early
                           </SubmitButton>
-                        </form>
+                        </ButtonForm>
                       )
                     )}
                   </td>
@@ -389,14 +389,16 @@ async function MeterTab({
   currentMeter,
   updatedAt,
   canWork,
+  canManage,
 }: {
   assetId: string;
   meterUnit: string;
   currentMeter: number | null;
   updatedAt: Date | null;
   canWork: boolean;
+  canManage: boolean;
 }) {
-  const readings = await db.meterReading.findMany({ where: { assetId }, orderBy: { recordedAt: "desc" }, take: 100, include: { recordedBy: true } });
+  const readings = await db.meterReading.findMany({ where: { assetId }, orderBy: [{ recordedAt: "desc" }, { value: "desc" }], take: 100, include: { recordedBy: true } });
   return (
     <div className="grid gap-6 @4xl:grid-cols-3">
       <Card title="Readings">
@@ -407,6 +409,11 @@ async function MeterTab({
           <div className="text-xs text-neutral-500">Updated {formatDate(updatedAt)}</div>
         </div>
         {canWork && <MeterForm action={recordMeter.bind(null, assetId)} meterUnit={meterUnit} />}
+        {canManage && currentMeter != null && (
+          <div className="mt-4 border-t border-neutral-100 pt-3">
+            <CorrectMeterForm action={correctMeter.bind(null, assetId, currentMeter)} meterUnit={meterUnit} last={currentMeter} />
+          </div>
+        )}
       </Card>
       <div className="@4xl:col-span-2">
         <Card title="Reading history">

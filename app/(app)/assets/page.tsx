@@ -67,7 +67,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
       </PageHeader>
       <EquipmentTabs active="assets" />
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <form role="search" className="flex w-full flex-wrap gap-2 sm:w-auto">
+        <form key={`${q ?? ""}|${location ?? ""}`} role="search" className="flex w-full flex-wrap gap-2 sm:w-auto">
           <input name="q" type="search" defaultValue={q} placeholder="Search equipment…" aria-label="Search equipment" className="input sm:w-64" />
           <AutoSubmitSelect name="location" defaultValue={location ?? ""} aria-label="Location" className="input w-auto max-w-xs">
             <option value="">All locations</option>

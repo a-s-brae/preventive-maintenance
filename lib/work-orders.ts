@@ -35,7 +35,7 @@ export function workOrderDue(
 }
 
 /** Fields for a new work order from a PM schedule's current due point. */
-function pmWorkOrderData(task: PmTask, currentMeter: number | null): Prisma.WorkOrderCreateManyInput {
+export function pmWorkOrderData(task: PmTask, currentMeter: number | null): Prisma.WorkOrderCreateManyInput {
   const due = computeDue(task, currentMeter);
   return {
     type: "PM",
@@ -89,10 +89,10 @@ export async function syncPmWorkOrders(db: Db): Promise<number> {
 }
 
 /** Create the work order for a PM schedule now, even if it isn't due yet.
- *  Returns the open work order (new or existing). */
-export async function openPmWorkOrder(db: Db, taskId: string): Promise<WorkOrder> {
+ *  Returns the open work order (new or existing). `userId` opened it by hand. */
+export async function openPmWorkOrder(db: Db, taskId: string, userId: string): Promise<WorkOrder> {
   const task = await db.pmTask.findUniqueOrThrow({ where: { id: taskId }, include: { asset: true } });
-  await db.workOrder.createMany({ data: [pmWorkOrderData(task, task.asset.currentMeter)], skipDuplicates: true });
+  await db.workOrder.createMany({ data: [{ ...pmWorkOrderData(task, task.asset.currentMeter), createdById: userId }], skipDuplicates: true });
   return db.workOrder.findUniqueOrThrow({ where: { openForTaskId: taskId } });
 }
 

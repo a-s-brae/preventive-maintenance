@@ -19,7 +19,7 @@ import { ChecklistResults } from "@/components/checklist-results";
 import { CompleteForm } from "@/components/complete-form";
 import { MoreMenu } from "@/components/more-menu";
 import { Card, PriorityText, StatusBadge, TabTitle, WoDueText, WoStatusBadge } from "@/components/ui";
-import { SubmitButton } from "@/components/form";
+import { ButtonForm, SubmitButton } from "@/components/form";
 
 export const dynamic = "force-dynamic";
 
@@ -54,11 +54,11 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
   const openDowntime = wo.asset.downtimes[0];
 
   const statusButton = (status: "OPEN" | "IN_PROGRESS" | "ON_HOLD", label: string, primary = false) => (
-    <form action={setWorkOrderStatus.bind(null, wo.id, status)}>
+    <ButtonForm action={setWorkOrderStatus.bind(null, wo.id, status)}>
       <SubmitButton className={primary ? "btn-primary" : "btn-secondary"}>
         {label}
       </SubmitButton>
-    </form>
+    </ButtonForm>
   );
 
   const details: [string, React.ReactNode][] = [

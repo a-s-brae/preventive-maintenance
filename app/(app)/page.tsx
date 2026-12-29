@@ -105,6 +105,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   // Requests to review and low stock sit beside the work lists on wide screens.
   const side = pendingRequests.length > 0 || lowStock.length > 0;
 
+  const guideBelow = user.role === "TECH" && assetCount > 0;
+
   return (
     <>
       {notice}
@@ -142,7 +144,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </section>
       )}
 
-      {guide}
+      {!guideBelow && guide}
 
       <div className="mb-6 grid grid-cols-2 gap-4 @3xl:grid-cols-4 @3xl:gap-6" data-tour="tiles">
         <StatTile label="Overdue" value={overdue} detail={`of ${open.length} open`} alert={overdue > 0} href="/work-orders?due=overdue" />
@@ -185,56 +187,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
       ) : (
         <div className="space-y-6">
-          <div className="grid gap-6 @4xl:grid-cols-3">
-            <div className="@4xl:col-span-2">
-              <TrendCard
-                title="Work orders"
-                labels={weeks.map((w) => w.label)}
-                titles={weeks.map((w, i) => `Week of ${w.label}${i === weeks.length - 1 ? " (so far)" : ""}`)}
-                views={[
-                  {
-                    key: "flow",
-                    label: "Completed vs opened",
-                    series: [
-                      { key: "completed", label: "Completed", color: "var(--color-chart-1)", values: trend.map((t) => t.completed) },
-                      { key: "opened", label: "Opened", color: "var(--color-chart-2)", values: trend.map((t) => t.opened) },
-                    ],
-                  },
-                  {
-                    key: "backlog",
-                    label: "Open backlog",
-                    caption: "Work orders open at the end of each week",
-                    series: [{ key: "backlog", label: "Open", color: "var(--color-chart-1)", values: trend.map((t) => t.backlog), area: true }],
-                  },
-                ]}
-              />
-            </div>
-            <Card title="Open work by equipment">
-              {busiest.length === 0 ? (
-                <Empty>No open work orders.</Empty>
-              ) : (
-                <ul className="space-y-4">
-                  {busiest.map((a) => (
-                    <li key={a.id} className="text-sm">
-                      <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                        <Link href={`/assets/${a.id}`} className="min-w-0 truncate text-ink hover:underline" title={a.name}>
-                          {a.name}
-                        </Link>
-                        <span className="shrink-0 text-ink tabular-nums">
-                          {a.overdue > 0 && <span className="mr-2 text-xs text-red-700">{a.overdue} overdue</span>}
-                          {a.count}
-                        </span>
-                      </div>
-                      <div className="h-1.5" aria-hidden="true">
-                        <div className="h-full rounded-r bg-chart-1" style={{ width: `${(a.count / busiest[0].count) * 100}%` }} />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          </div>
-
           <div className={`grid gap-6 ${side ? "@6xl:grid-cols-3" : ""}`}>
             <div className="space-y-6 @6xl:col-span-2">
               <Card
@@ -246,11 +198,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   </Link>
                 }
               >
-                <OpenWorkOrderList rows={attention} empty="Nothing overdue or due this week. Nice." />
+                <OpenWorkOrderList rows={attention.slice(0, SHOWN)} empty="Nothing overdue or due this week. Nice." />
+                <More count={attention.length - SHOWN} href="/work-orders" />
               </Card>
               {mine.length > 0 && (
                 <Card title="Assigned to me">
-                  <OpenWorkOrderList rows={mine} empty="" />
+                  <OpenWorkOrderList rows={mine.slice(0, SHOWN)} empty="" />
+                  <More count={mine.length - SHOWN} href="/work-orders?view=mine" />
                 </Card>
               )}
             </div>
@@ -315,6 +269,59 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             )}
           </div>
 
+          {/* Technicians know the way after a day or two: the work comes first. */}
+          {guideBelow && guide}
+
+          <div className="grid gap-6 @4xl:grid-cols-3">
+            <div className="@4xl:col-span-2">
+              <TrendCard
+                title="Work orders"
+                labels={weeks.map((w) => w.label)}
+                titles={weeks.map((w, i) => `Week of ${w.label}${i === weeks.length - 1 ? " (so far)" : ""}`)}
+                views={[
+                  {
+                    key: "flow",
+                    label: "Completed vs opened",
+                    series: [
+                      { key: "completed", label: "Completed", color: "var(--color-chart-1)", values: trend.map((t) => t.completed) },
+                      { key: "opened", label: "Opened", color: "var(--color-chart-2)", values: trend.map((t) => t.opened) },
+                    ],
+                  },
+                  {
+                    key: "backlog",
+                    label: "Open backlog",
+                    caption: "Work orders open at the end of each week",
+                    series: [{ key: "backlog", label: "Open", color: "var(--color-chart-1)", values: trend.map((t) => t.backlog), area: true }],
+                  },
+                ]}
+              />
+            </div>
+            <Card title="Open work by equipment">
+              {busiest.length === 0 ? (
+                <Empty>No open work orders.</Empty>
+              ) : (
+                <ul className="space-y-4">
+                  {busiest.map((a) => (
+                    <li key={a.id} className="text-sm">
+                      <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                        <Link href={`/assets/${a.id}`} className="min-w-0 truncate text-ink hover:underline" title={a.name}>
+                          {a.name}
+                        </Link>
+                        <span className="shrink-0 text-ink tabular-nums">
+                          {a.overdue > 0 && <span className="mr-2 text-xs text-red-700">{a.overdue} overdue</span>}
+                          {a.count}
+                        </span>
+                      </div>
+                      <div className="h-1.5" aria-hidden="true">
+                        <div className="h-full rounded-r bg-chart-1" style={{ width: `${(a.count / busiest[0].count) * 100}%` }} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </div>
+
           <div className="grid gap-6 @3xl:grid-cols-2">
             <Card title="Downtime by equipment · last 30 days">
               <Columns
@@ -339,6 +346,18 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
       )}
     </>
+  );
+}
+
+/** How many work orders each dashboard list shows; the rest are a tap away. */
+const SHOWN = 8;
+
+function More({ count, href }: { count: number; href: string }) {
+  if (count <= 0) return null;
+  return (
+    <Link href={href} className="link mt-3 inline-flex min-h-11 items-center text-sm sm:min-h-6">
+      {count} more →
+    </Link>
   );
 }
 

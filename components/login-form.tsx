@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useState } from "react";
+import { keepOnFailure } from "@/lib/keep-on-failure";
 import { FormError } from "./form";
 
 export type LoginState = { error?: string; link?: string } | undefined;
@@ -9,20 +10,21 @@ type Action = (prev: LoginState, fd: FormData) => Promise<LoginState>;
 
 /** Sends the form without React clearing it, so a mistake doesn't wipe what was typed. */
 function useLoginAction(action: Action) {
-  const [state, dispatch, pending] = useActionState(action, undefined);
+  const [state, dispatch, pending] = useActionState<LoginState, FormData>(keepOnFailure(action), undefined);
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     startTransition(() => dispatch(fd));
   };
-  return { state, pending, onSubmit };
+  // `action` only matters before the page is ready: without it the browser would put the password in the address.
+  return { state, pending, form: { action: dispatch, onSubmit } };
 }
 
 const label = "mb-1.5 block text-sm font-medium text-ink";
 
 /** Sign in by email link (or straight in, in local mode). */
 export function LoginForm({ action, localMode, next = "/" }: { action: Action; localMode: boolean; /** Page to return to after signing in. */ next?: string }) {
-  const { state, pending, onSubmit } = useLoginAction(action);
+  const { state, pending, form } = useLoginAction(action);
 
   // Local mode: open the sign-in link directly instead of emailing it.
   useEffect(() => {
@@ -31,7 +33,7 @@ export function LoginForm({ action, localMode, next = "/" }: { action: Action; l
 
   const busy = pending || !!state?.link;
   return (
-    <form className="space-y-4" onSubmit={onSubmit}>
+    <form className="space-y-4" {...form}>
       <FormError error={state?.error} />
       <input type="hidden" name="next" value={next} />
       <label className="block">
@@ -47,10 +49,10 @@ export function LoginForm({ action, localMode, next = "/" }: { action: Action; l
 
 /** Sign in with your work email and your password. */
 export function PasswordForm({ action, next = "/" }: { action: Action; next?: string }) {
-  const { state, pending, onSubmit } = useLoginAction(action);
+  const { state, pending, form } = useLoginAction(action);
   const [show, setShow] = useState(false);
   return (
-    <form className="space-y-4" onSubmit={onSubmit}>
+    <form className="space-y-4" {...form}>
       <FormError error={state?.error} />
       <input type="hidden" name="next" value={next} />
       <label className="block">

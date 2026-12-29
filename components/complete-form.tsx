@@ -1,15 +1,17 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { describeLimits, limitStatus, parseAnswer, type ChecklistItem, type ChecklistResult } from "@/lib/checklist";
-import { toDateInput, type FormState } from "@/lib/forms";
+import { formatNumber, toDateInput, type FormState } from "@/lib/forms";
+import { UPDATED } from "@/lib/keep-on-failure";
+import { SaveQueue, type SaveState } from "@/lib/save-queue";
 import { ActionForm, Field, SubmitButton } from "./form";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
-type SaveAnswer = (index: number, raw: string, note: string) => Promise<{ error?: string; started?: boolean }>;
+type SaveAnswer = (index: number, raw: string, note: string) => Promise<{ error?: string }>;
 type Draft = Pick<ChecklistResult, "value" | "note"> | undefined;
-type SaveState = { kind: "idle" | "saving" | "saved" } | { kind: "error"; message: string };
+type Answer = { raw: string; note: string };
 
 /** How long to wait after typing stops before saving a number, text or note. */
 const TYPING_DELAY_MS = 700;
@@ -34,9 +36,48 @@ export function CompleteForm({
   /** The asset has open downtime: offer to mark it back up. */
   assetDown?: boolean;
 }) {
-  const router = useRouter();
   const [saveState, setSaveState] = useState<SaveState>({ kind: "idle" });
-  const pending = useRef(0);
+  const [queue] = useState(
+    () =>
+      new SaveQueue<Answer>(async (index, { raw, note }) => {
+        try {
+          return await saveAnswer(index, raw, note);
+        } catch (e) {
+          // A new version is live: trying again from this page can't work.
+          if (unstable_isUnrecognizedActionError(e)) return { error: UPDATED };
+          try {
+            unstable_rethrow(e);
+          } catch {
+            // Signed out: already on the way to the sign-in page. Sending it again from there would lose the way back.
+            return { error: "Sign in again, then answer it again." };
+          }
+          throw e; // the queue keeps it and tries again
+        }
+      }, setSaveState),
+  );
+  const notes = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    queue.start();
+    const retry = () => void queue.flush();
+    // Closing the tab or reloading would lose answers that aren't saved, and the
+    // fields below the checklist, which only go with Mark complete: ask first.
+    const typed = () =>
+      ["performedAt", "meterReading", "notes"].some((name) => {
+        const field = notes.current?.form?.elements.namedItem(name);
+        return (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) && field.value !== field.defaultValue;
+      });
+    const warn = (e: BeforeUnloadEvent) => {
+      if (queue.unsaved || typed()) e.preventDefault();
+    };
+    window.addEventListener("online", retry);
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      window.removeEventListener("online", retry);
+      window.removeEventListener("beforeunload", warn);
+      queue.stop();
+    };
+  }, [queue]);
+  const notSaved = saveState.kind === "error" ? new Set([...saveState.lost, ...saveState.refused.map(([i]) => i)]) : null;
   // Items currently answered Fail or out of limits, by index.
   const [flagged, setFlagged] = useState<ReadonlySet<number>>(() => new Set());
   const onFlag = useCallback(
@@ -51,36 +92,17 @@ export function CompleteForm({
     [],
   );
 
-  const onSave = useCallback(
-    async (index: number, raw: string, note: string) => {
-      pending.current++;
-      setSaveState({ kind: "saving" });
-      try {
-        const res = await saveAnswer(index, raw, note);
-        pending.current--;
-        if (res.error) return setSaveState({ kind: "error", message: res.error });
-        if (pending.current === 0) setSaveState({ kind: "saved" });
-        // The first answer moved it to In progress: refresh the header.
-        if (res.started) router.refresh();
-      } catch {
-        pending.current = Math.max(0, pending.current - 1);
-        setSaveState({ kind: "error", message: "Couldn't save — check your connection. Your answers are still on this page." });
-      }
-    },
-    [saveAnswer, router],
-  );
-
   return (
     <ActionForm action={action} className="space-y-5">
       {checklist.length > 0 && (
         <fieldset className="rounded-xl border border-neutral-200 bg-white">
           <legend className="ml-3 px-1 text-sm font-medium">Checklist</legend>
-          <div className="-mt-1 px-4 pb-1 text-xs" aria-live="polite">
-            <SaveIndicator state={saveState} />
+          <div className="px-4 pt-1 pb-1 text-xs" aria-live="polite">
+            <SaveIndicator state={saveState} checklist={checklist} onRetry={() => void queue.flush()} />
           </div>
           <ul className="divide-y divide-neutral-100">
             {checklist.map((item, i) => (
-              <ChecklistRow key={i} item={item} index={i} draft={drafts[i]} onSave={onSave} onFlag={onFlag} />
+              <ChecklistRow key={i} item={item} index={i} draft={drafts[i]} queue={queue} notSaved={!!notSaved?.has(i)} onFlag={onFlag} />
             ))}
           </ul>
         </fieldset>
@@ -92,14 +114,14 @@ export function CompleteForm({
         {meterUnit && (
           <Field
             label={`Meter reading (${meterUnit})${meterRequired ? " *" : ""}`}
-            hint={currentMeter != null ? `Last reading: ${currentMeter}` : undefined}
+            hint={currentMeter != null ? `Last reading: ${formatNumber(currentMeter)}` : undefined}
           >
-            <input name="meterReading" type="number" step="any" min={currentMeter ?? 0} required={meterRequired} className="input" />
+            <input name="meterReading" type="number" step="any" min={0} required={meterRequired} className="input" />
           </Field>
         )}
       </div>
       <Field label="Notes">
-        <textarea name="notes" rows={4} className="input" placeholder="What was done, parts used, issues found…" />
+        <textarea ref={notes} name="notes" rows={4} className="input" placeholder="What was done, parts used, issues found…" />
       </Field>
       {flagged.size > 0 && (
         <label className="flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-200">
@@ -121,7 +143,7 @@ export function CompleteForm({
   );
 }
 
-function SaveIndicator({ state }: { state: SaveState }) {
+function SaveIndicator({ state, checklist, onRetry }: { state: SaveState; checklist: ChecklistItem[]; onRetry: () => void }) {
   switch (state.kind) {
     case "idle":
       return <span className="text-neutral-500">Answers save as you go.</span>;
@@ -130,7 +152,24 @@ function SaveIndicator({ state }: { state: SaveState }) {
     case "saved":
       return <span className="text-emerald-700">✓ All answers saved</span>;
     case "error":
-      return <span className="font-medium text-red-700">{state.message}</span>;
+      return (
+        <div className="space-y-1 pb-1 font-medium text-red-700">
+          {state.lost.length > 0 && (
+            <p>
+              {state.lost.length === 1 ? "1 answer isn't" : `${state.lost.length} answers aren't`} saved yet. Keep this page open: it keeps trying. If
+              this stays, check your connection or tell an admin.{" "}
+              <button type="button" onClick={onRetry} className="min-h-11 px-1 underline sm:min-h-6">
+                Try now
+              </button>
+            </p>
+          )}
+          {state.refused.map(([i, message]) => (
+            <p key={i}>
+              “{checklist[i]?.label}” wasn&apos;t saved: {message}
+            </p>
+          ))}
+        </div>
+      );
   }
 }
 
@@ -145,13 +184,15 @@ function ChecklistRow({
   item,
   index,
   draft,
-  onSave,
+  queue,
+  notSaved,
   onFlag,
 }: {
   item: ChecklistItem;
   index: number;
   draft: Draft;
-  onSave: (index: number, raw: string, note: string) => Promise<void>;
+  queue: SaveQueue<Answer>;
+  notSaved: boolean;
   onFlag: (index: number, flagged: boolean) => void;
 }) {
   const [raw, setRaw] = useState(() => toRaw(item, draft?.value));
@@ -161,32 +202,13 @@ function ChecklistRow({
   useEffect(() => onFlag(index, flagged), [index, flagged, onFlag]);
   const [note, setNote] = useState(draft?.note ?? "");
   const [showNote, setShowNote] = useState(!!draft?.note);
-  const latest = useRef({ raw, note });
-  const lastSaved = useRef({ raw, note });
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Saves for one item run in order, so a slow earlier save can't overwrite a newer answer.
-  const queue = useRef<Promise<void>>(Promise.resolve());
+  const flush = () => void queue.flush();
 
-  const flush = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    const { raw: r, note: n } = latest.current;
-    if (r === lastSaved.current.raw && n === lastSaved.current.note) return;
-    lastSaved.current = { raw: r, note: n };
-    queue.current = queue.current.then(() => onSave(index, r, n));
-  }, [index, onSave]);
-
-  const change = (next: { raw?: string; note?: string }, delayed: boolean) => {
-    latest.current = { ...latest.current, ...next };
+  const change = (next: Partial<Answer>, delayed: boolean) => {
     if (next.raw !== undefined) setRaw(next.raw);
     if (next.note !== undefined) setNote(next.note);
-    if (timer.current) clearTimeout(timer.current);
-    if (delayed) timer.current = setTimeout(flush, TYPING_DELAY_MS);
-    else flush();
+    queue.change(index, { raw, note, ...next }, delayed ? TYPING_DELAY_MS : 0);
   };
-
-  // Save anything still waiting when the page is left.
-  useEffect(() => () => flush(), [flush]);
 
   const name = `check-${index}`;
 
@@ -276,6 +298,7 @@ function ChecklistRow({
       ) : (
         <input type="hidden" name={`note-${index}`} value="" />
       )}
+      {notSaved && <p className="mt-1 text-xs font-medium text-red-700">Not saved yet</p>}
     </li>
   );
 }

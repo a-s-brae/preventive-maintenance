@@ -240,6 +240,9 @@ function staffSections(admin: boolean): Section[] {
                 interval. Need it sooner? <B>Start early</B> on PM schedules.
               </>,
               <>Record meter readings on the machine (or when completing work) so usage-based PMs know when they&apos;re due.</>,
+              <>
+                Last reading typed too high? {admin ? "Correct it" : "An admin can correct it"} on the machine&apos;s <B>Meter</B> tab; the PMs counted from it are put right too.
+              </>,
             ]}
           />
         </>

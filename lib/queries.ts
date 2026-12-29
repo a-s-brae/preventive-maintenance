@@ -25,12 +25,13 @@ export type WorkOrderRow = Prisma.WorkOrderGetPayload<{ include: typeof workOrde
   due: ReturnType<typeof workOrderDue>;
 };
 
-/** Open work orders, most urgent first. Brings PM work orders up to date first. */
-export async function getOpenWorkOrders(where: Prisma.WorkOrderWhereInput = {}): Promise<WorkOrderRow[]> {
+/** Open work orders, most urgent first. Brings PM work orders up to date first.
+ *  Unfinished work on removed equipment isn't open work, unless asked for. */
+export async function getOpenWorkOrders(where: Prisma.WorkOrderWhereInput = {}, includeRemoved = false): Promise<WorkOrderRow[]> {
   await syncOnce();
   const rows = await db.workOrder.findMany({
     // AND, not spread: the caller may filter on status too (e.g. only In progress).
-    where: { AND: [where, { status: { in: [...OPEN_STATUSES] } }] },
+    where: { AND: [where, { status: { in: [...OPEN_STATUSES] } }, includeRemoved ? {} : { asset: { status: { not: "RETIRED" } } }] },
     include: workOrderInclude,
   });
   const now = new Date();
@@ -137,7 +138,7 @@ export const getLocationTree = cache(async () =>
   flattenTree(await db.location.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, parentId: true } })),
 );
 
-/** Assets as a tree, for pickers. Retired assets are left out unless asked for. */
+/** Assets as a tree, for pickers. Removed ones (RETIRED) are left out unless asked for. */
 export const getAssetTree = cache(async (includeRetired: boolean = false) =>
   flattenTree(
     await db.asset.findMany({
@@ -166,7 +167,7 @@ export async function getPmSchedules(where: Prisma.PmTaskWhereInput = {}) {
     .map((task) => ({
       task,
       openWorkOrder: task.workOrders[0] ?? null,
-      due: task.active ? computeDue(task, task.asset.currentMeter, now) : null,
+      due: task.active && task.asset.status !== "RETIRED" ? computeDue(task, task.asset.currentMeter, now) : null,
     }))
     .sort((a, b) => (a.due && b.due ? compareDue(a.due, b.due) : a.due ? -1 : b.due ? 1 : 0));
 }

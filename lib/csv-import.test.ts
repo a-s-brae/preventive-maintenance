@@ -68,7 +68,7 @@ it("plans an asset import", () => {
   expect(by(6).action).toBe("skip");
   expect(by(6).messages[0]).toMatch(/2 assets are called "Fan"/);
   expect(by(7)).toMatchObject({ action: "skip", messages: ["Name is empty"] });
-  expect(by(8).messages).toEqual(['Status "scrapped" should be active, inactive or retired']);
+  expect(by(8).messages).toEqual(['Status "scrapped" should be active, inactive or removed']);
   expect(by(9).messages).toEqual(["Asset tag AC-001 is also on line 2", "Meter 100 is below the current reading (12000)"]);
   expect(by(10).messages).toEqual(['Parent asset "Nowhere" not found']);
   expect(summarizePlan(plan)).toEqual({ create: 2, update: 2, skip: 5 });
@@ -204,4 +204,18 @@ describe("PM schedule import", () => {
     expect(planTaskImport([["Asset"], ["Forklift"]], assets, []).errors[0]).toContain('"Schedule"');
     expect(planTaskImport([["Schedule"], ["Oil"]], assets, []).errors[0]).toContain('"Asset"');
   });
+});
+
+it("doesn't touch or bring back removed equipment", () => {
+  const gone = { id: "g", name: "Forklift 3", assetTag: null, parentId: null, currentMeter: null, status: "RETIRED" };
+  const row = (csv: string, existing = [gone]) => planAssetImport(parseCsv(`Name,Asset tag,Status\n${csv}`), existing).rows[0];
+  expect(row("Forklift 3,,active")).toMatchObject({ action: "skip" });
+  expect(row("Forklift 3,,")).toMatchObject({ action: "skip" });
+  expect(row("Forklift 3,FL-009,active").action).toBe("create");
+  expect(row("Forklift 3,,removed")).toMatchObject({ action: "update", id: "g" });
+  const both = [gone, { ...gone, id: "live", status: "ACTIVE" }];
+  expect(row("Forklift 3,,active", both).id).toBe("live");
+  expect(row("Forklift 3,,removed", both).action).toBe("skip"); // which one?
+  const child = planAssetImport(parseCsv("Name,Parent asset\nMast,Forklift 3"), both).rows[0];
+  expect(child).toMatchObject({ action: "create", data: { parentKey: "live" } });
 });

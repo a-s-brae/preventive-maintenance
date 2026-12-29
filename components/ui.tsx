@@ -108,7 +108,8 @@ export function WoDueText({
   meterUnit: string | null;
 }) {
   const parts: string[] = [];
-  if (dueDate && daysLeft != null) {
+  if (dueDate && daysLeft == null) parts.push(formatDate(dueDate));
+  else if (dueDate && daysLeft != null) {
     const rel = daysLeft === 0 ? "today" : daysLeft > 0 ? `in ${daysLeft} day${daysLeft === 1 ? "" : "s"}` : `${-daysLeft} day${daysLeft === -1 ? "" : "s"} late`;
     parts.push(`${formatDate(dueDate)} (${rel})`);
   }

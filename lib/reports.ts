@@ -78,6 +78,8 @@ export interface PmWorkOrder {
   dueMeter: number | null;
   completedAt: Date | null;
   meterReading: number | null;
+  /** Work due once the equipment was gone isn't missed. */
+  asset?: { status: string; removedAt: Date | null };
 }
 
 export interface Compliance {
@@ -99,6 +101,7 @@ export function pmOutcome(wo: PmWorkOrder, range: Pick<ReportRange, "from" | "to
   if (wo.dueDate) {
     if (!inRange(wo.dueDate, range)) return null;
     if (done) return ymd(wo.completedAt!) <= ymd(wo.dueDate) ? "ON_TIME" : "LATE";
+    if (wo.asset?.status === "RETIRED" && (!wo.asset.removedAt || ymd(wo.dueDate) >= ymd(wo.asset.removedAt))) return null;
     return ymd(wo.dueDate) < ymd(now) ? "MISSED" : null;
   }
   if (!done || !inRange(wo.completedAt, range)) return null;
@@ -140,6 +143,14 @@ export interface Reliability {
 export function elapsedHours(range: Pick<ReportRange, "from" | "to">, now: Date): number {
   const end = Math.min(range.to.getTime(), now.getTime());
   return Math.max(0, (end - range.from.getTime()) / HOUR);
+}
+
+/** How much of the range (so far) equipment was in service, 0 to 1; null if it was removed on an unknown day. */
+export function shareInService(asset: { status: string; removedAt: Date | null }, range: Pick<ReportRange, "from" | "to">, now: Date): number | null {
+  if (asset.status !== "RETIRED") return 1;
+  if (!asset.removedAt) return null;
+  const length = Math.min(range.to.getTime(), now.getTime()) - range.from.getTime();
+  return length > 0 ? Math.min(1, Math.max(0, (asset.removedAt.getTime() - range.from.getTime()) / length)) : 0;
 }
 
 /** Reliability for a set of downtimes over `assetCount` assets. */

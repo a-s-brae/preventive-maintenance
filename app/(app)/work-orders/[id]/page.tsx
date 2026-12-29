@@ -51,6 +51,7 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
     : [];
   const due = workOrderDue(wo, wo.asset.currentMeter, wo.pmTask?.usageEvery ?? null);
   const complete = wo.status === "COMPLETE";
+  const removed = wo.asset.status === "RETIRED";
   const checklist = parseChecklist(wo.checklist);
   const openDowntime = wo.asset.downtimes[0];
 
@@ -164,12 +165,18 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
               { label: "Print record", href: `/print/work-orders/${wo.id}`, newTab: true },
             ]}
           />
-          {canWork && wo.status === "IN_PROGRESS" && statusButton("ON_HOLD", "Put on hold")}
-          {canWork && wo.status === "OPEN" && statusButton("IN_PROGRESS", "Start work", true)}
-          {canWork && wo.status === "ON_HOLD" && statusButton("IN_PROGRESS", "Resume", true)}
+          {canWork && !removed && wo.status === "IN_PROGRESS" && statusButton("ON_HOLD", "Put on hold")}
+          {canWork && !removed && wo.status === "OPEN" && statusButton("IN_PROGRESS", "Start work", true)}
+          {canWork && !removed && wo.status === "ON_HOLD" && statusButton("IN_PROGRESS", "Resume", true)}
         </div>
       </div>
 
+      {removed && !complete && (
+        <div className="mb-5 rounded-lg bg-neutral-100 px-4 py-3 text-sm text-neutral-700">
+          <strong className="text-ink">{wo.asset.name} was removed</strong>
+          {wo.asset.removedAt ? ` ${formatDate(wo.asset.removedAt)}` : ""}, so this work order no longer counts as open. If the work was done before that, you can still complete it.
+        </div>
+      )}
       {openDowntime && !complete && (
         <div className="mb-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200">
           <strong>{wo.asset.name} is down</strong> since {formatDateTime(openDowntime.startedAt)}
@@ -206,6 +213,7 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
                 currentMeter={wo.asset.currentMeter}
                 meterRequired={wo.dueMeter != null}
                 assetDown={!!openDowntime}
+                canFollowUp={!removed}
               />
             </Card>
           )}
@@ -213,7 +221,7 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
             <div className="divide-y divide-neutral-100">
               <section className="pb-4">
                 <h3 className="mb-2 text-sm font-medium text-neutral-500">Time</h3>
-                <WorkOrderLabor workOrderId={wo.id} entries={wo.labor} meId={me.id} canWork={canWork} canManage={canManage} open={!complete} />
+                <WorkOrderLabor workOrderId={wo.id} entries={wo.labor} meId={me.id} canWork={canWork} canManage={canManage} open={!complete} canStart={!removed} />
               </section>
               <section className="py-4">
                 <h3 className="mb-2 text-sm font-medium text-neutral-500">Parts used</h3>

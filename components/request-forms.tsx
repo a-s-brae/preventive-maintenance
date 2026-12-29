@@ -15,11 +15,14 @@ export function RequestForm({
   assets,
   locations,
   defaultAssetId,
+  canBeDown = true,
 }: {
   action: Action;
   assets: Option[];
   locations: Option[];
   defaultAssetId?: string;
+  /** Off when it's about removed equipment, which can't be logged as down. */
+  canBeDown?: boolean;
 }) {
   return (
     <ActionForm action={action} className="space-y-4">
@@ -50,12 +53,12 @@ export function RequestForm({
           </select>
         </Field>
       </div>
-      <label className="flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-200">
+      {canBeDown && <label className="flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-200">
         <input type="checkbox" name="assetDown" className="mt-0.5 size-4" />
         <span>
           <strong className="font-medium">The machine is down</strong> — it's stopped or can't be used. (Starts logging downtime now.)
         </span>
-      </label>
+      </label>}
       <SubmitButton>Send request</SubmitButton>
     </ActionForm>
   );
@@ -76,7 +79,7 @@ export function ApproveForm({
     <ActionForm action={action} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Equipment *">
-          <select name="assetId" required defaultValue={defaults.assetId ?? ""} className="input">
+          <select name="assetId" required defaultValue={assets.some((a) => a.id === defaults.assetId) ? defaults.assetId! : ""} className="input">
             <option value="" disabled>
               Pick the asset…
             </option>

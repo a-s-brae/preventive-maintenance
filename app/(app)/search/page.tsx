@@ -98,7 +98,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                   href={`/assets/${a.id}`}
                   title={a.name}
                   meta={[a.assetTag, a.location?.name].filter(Boolean).join(" · ") || "No tag or location"}
-                  status={a.status === "RETIRED" ? <span className="text-xs text-neutral-500">Retired</span> : null}
+                  status={a.status === "RETIRED" ? <span className="text-xs text-neutral-500">Removed</span> : null}
                 />
               ))}
             </Results>

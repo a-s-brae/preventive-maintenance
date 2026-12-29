@@ -97,6 +97,13 @@ model Asset {
   currentMeter   Float?
   meterUpdatedAt DateTime?
   notes          String?
+  /// When and why it was removed: sold, scrapped… (status RETIRED).
+  removedAt      DateTime?
+  removedReason  String?
+  /// Its status before, for putting it back.
+  removedFrom    AssetStatus?
+  /// Shared by everything removed in one go, for putting it back together.
+  removalId      String?
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 

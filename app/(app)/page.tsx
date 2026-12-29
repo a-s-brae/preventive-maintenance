@@ -44,14 +44,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     gettingStarted(user),
     getAllOpenWorkOrders(),
     db.asset.count(),
-    db.downtime.findMany({ where: { endedAt: null }, orderBy: { startedAt: "asc" }, include: { asset: true, workOrder: true } }),
+    db.downtime.findMany({ where: { endedAt: null, asset: { status: { not: "RETIRED" } } }, orderBy: { startedAt: "asc" }, include: { asset: true, workOrder: true } }),
     db.request.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 5, include: { asset: true, requestedBy: true } }),
     db.part.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
     // Everything open, plus what was finished in the chart's weeks: enough to count
     // what was opened and completed each week, and how much was open at each week's end.
     db.workOrder.findMany({
       where: { OR: [{ status: { not: "COMPLETE" } }, { completedAt: { gte: weeks[0].start } }] },
-      select: { createdAt: true, completedAt: true },
+      select: { createdAt: true, completedAt: true, asset: { select: { status: true, removedAt: true } } },
     }),
     db.downtime.findMany({
       where: { startedAt: { lt: now }, OR: [{ endedAt: null }, { endedAt: { gte: since30 } }] },
@@ -59,7 +59,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     }),
     db.workOrder.findMany({
       where: { type: "PM", OR: [{ dueDate: { gte: last90.from, lt: last90.to } }, { dueDate: null, completedAt: { gte: last90.from, lt: last90.to } }] },
-      select: { assetId: true, status: true, dueDate: true, dueMeter: true, completedAt: true, meterReading: true },
+      select: { assetId: true, status: true, dueDate: true, dueMeter: true, completedAt: true, meterReading: true, asset: { select: { status: true, removedAt: true } } },
     }),
   ]);
 
@@ -72,13 +72,16 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const completed30 = flow.filter((w) => between(w.completedAt, since30, now)).length;
   const completedBefore = flow.filter((w) => between(w.completedAt, since60, since30)).length;
 
+  // Unfinished work leaves the backlog when its equipment is removed.
+  const goneBy = (a: { status: string; removedAt: Date | null }, end: Date) => a.status === "RETIRED" && (!a.removedAt || a.removedAt < end || end >= now);
+
   // The trend: per week, opened and completed, and the open backlog at the week's end.
   const trend = weeks.map((w) => {
     const end = w.end < now ? w.end : now;
     return {
       opened: flow.filter((x) => between(x.createdAt, w.start, w.end)).length,
       completed: flow.filter((x) => between(x.completedAt, w.start, w.end)).length,
-      backlog: flow.filter((x) => x.createdAt < end && (!x.completedAt || x.completedAt >= end)).length,
+      backlog: flow.filter((x) => x.createdAt < end && (x.completedAt ? x.completedAt >= end : !goneBy(x.asset, end))).length,
     };
   });
 

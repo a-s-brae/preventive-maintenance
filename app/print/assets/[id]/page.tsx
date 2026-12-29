@@ -41,6 +41,7 @@ export default async function PrintAssetHistory({ params, searchParams }: { para
   if (!asset) notFound();
   const location = (await getLocationTree()).find((l) => l.id === asset.locationId);
   const wos = asset.workOrders;
+  const removed = asset.status === "RETIRED";
 
   return (
     <>
@@ -57,6 +58,7 @@ export default async function PrintAssetHistory({ params, searchParams }: { para
       <Section title="Asset">
         <Fields
           rows={[
+            ...(removed ? [["Removed", [asset.removedAt && formatDate(asset.removedAt), asset.removedReason].filter(Boolean).join(" — ") || "Yes"] as [string, string]] : []),
             ["Asset tag", asset.assetTag ?? "—"],
             ["Location", pathLabel(location) || "—"],
             ["Manufacturer / model", [asset.manufacturer, asset.model].filter(Boolean).join(" ") || "—"],
@@ -70,7 +72,7 @@ export default async function PrintAssetHistory({ params, searchParams }: { para
         />
       </Section>
       {asset.tasks.length > 0 && (
-        <Section title="PM schedules">
+        <Section title={removed ? "PM schedules (stopped)" : "PM schedules"}>
           <ul>
             {asset.tasks.map((t) => (
               <li key={t.id}>

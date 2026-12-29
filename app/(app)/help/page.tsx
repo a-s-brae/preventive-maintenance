@@ -280,6 +280,10 @@ function staffSections(admin: boolean): Section[] {
               Keep manuals and nameplate photos on the machine&apos;s <B>Files</B> tab.
             </>,
             <>
+              Sold or scrapped a machine? Admins open it and pick <B>More → Remove equipment</B>. It leaves the lists and its PMs stop, but its history
+              stays. <B>Show removed</B> on the Equipment page finds it again, and it can be put back.
+            </>,
+            <>
               <B>QR labels</B> (Equipment → More → Print QR labels): staff scanning one go straight to the machine; anyone else gets the report form
               with it filled in.
             </>,

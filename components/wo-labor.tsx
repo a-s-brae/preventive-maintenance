@@ -16,6 +16,7 @@ export function WorkOrderLabor({
   canWork,
   canManage,
   open,
+  canStart,
 }: {
   workOrderId: string;
   entries: Entry[];
@@ -24,6 +25,8 @@ export function WorkOrderLabor({
   canManage: boolean;
   /** The work order isn't complete yet. */
   open: boolean;
+  /** Off for removed equipment; a timer already running can still be stopped. */
+  canStart: boolean;
 }) {
   const now = new Date();
   const mine = entries.find((e) => !e.endedAt && e.userId === meId);
@@ -56,7 +59,7 @@ export function WorkOrderLabor({
                 Stop timer
               </SubmitButton>
             </ButtonForm>
-          ) : (
+          ) : canStart && (
             <ButtonForm action={startTimer.bind(null, workOrderId)}>
               <SubmitButton className="btn-secondary">
                 ⏱ Start timer

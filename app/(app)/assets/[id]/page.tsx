@@ -3,13 +3,13 @@ import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { correctMeter, markAssetDown, markAssetUp, recordMeter, startPmNow } from "@/lib/actions";
+import { correctMeter, markAssetDown, markAssetUp, recordMeter, restoreEquipment, startPmNow } from "@/lib/actions";
 import { downtimeHours, formatDateTime, formatDuration, requestNumber } from "@/lib/downtime";
 import { formatDate, formatNumber } from "@/lib/forms";
 import { getLocationTree, getOpenWorkOrders, getPmSchedules, userLabel, workOrderInclude } from "@/lib/queries";
 import { describeInterval } from "@/lib/schedule";
 import { pathLabel } from "@/lib/tree";
-import { woNumber } from "@/lib/work-orders";
+import { ASSET_STATUS_LABEL, woNumber } from "@/lib/work-orders";
 import { can } from "@/lib/permissions";
 import { Attachments } from "@/components/attachments";
 import { DownForm } from "@/components/down-form";
@@ -56,6 +56,8 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
   const location = locations.find((l) => l.id === asset.locationId);
   const openDowntime = asset.downtimes.find((d) => !d.endedAt);
   const now = new Date();
+  // Sold, scrapped…: its record stays, with nothing left to do on it.
+  const removed = asset.status === "RETIRED";
 
   return (
     <>
@@ -82,26 +84,43 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
         <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-xl font-semibold">{asset.name}</h1>
-            {openDowntime ? <DownBadge since={`since ${formatDateTime(openDowntime.startedAt)}`} /> : <StatusDot tone="green">Running</StatusDot>}
-            {asset.status !== "ACTIVE" && <span className="text-xs text-neutral-500 uppercase">{asset.status.toLowerCase()}</span>}
+            {!removed && (openDowntime ? <DownBadge since={`since ${formatDateTime(openDowntime.startedAt)}`} /> : <StatusDot tone="green">Running</StatusDot>)}
+            {asset.status !== "ACTIVE" && <span className="text-xs text-neutral-500 uppercase">{ASSET_STATUS_LABEL[asset.status]}</span>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {canWork && !openDowntime && <DownForm action={markAssetDown.bind(null, asset.id)} />}
+            {canWork && !openDowntime && !removed && <DownForm action={markAssetDown.bind(null, asset.id)} />}
             <MoreMenu
               items={[
-                { label: "Report a problem", href: `/requests/new?assetId=${asset.id}` },
+                ...(removed ? [] : [{ label: "Report a problem", href: `/requests/new?assetId=${asset.id}` }]),
                 { label: "Print maintenance history", href: `/print/assets/${asset.id}`, newTab: true },
-                { label: "Print QR label", href: `/print/labels?asset=${asset.id}`, newTab: true },
+                ...(removed ? [] : [{ label: "Print QR label", href: `/print/labels?asset=${asset.id}`, newTab: true }]),
                 ...(canManage ? [{ label: "Edit details", href: `/assets/${asset.id}/edit` }] : []),
+                ...(canManage && !removed ? [{ label: "Remove equipment", href: `/assets/${asset.id}/remove` }] : []),
               ]}
             />
-            {canWork && <ButtonLink href={`/work-orders/new?assetId=${asset.id}`}>+ Work order</ButtonLink>}
+            {canWork && !removed && <ButtonLink href={`/work-orders/new?assetId=${asset.id}`}>+ Work order</ButtonLink>}
           </div>
         </div>
       </div>
 
+      {removed && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-neutral-100 px-5 py-4 text-sm text-neutral-700">
+          <div className="min-w-0 break-words whitespace-pre-wrap">
+            <strong className="text-ink">Removed{asset.removedAt ? ` ${formatDate(asset.removedAt)}` : ""}</strong>
+            {asset.removedReason && ` — ${asset.removedReason}`}
+          </div>
+          {canManage && (
+            <ButtonForm action={restoreEquipment.bind(null, asset.id)}>
+              <SubmitButton className="btn-secondary" pendingText="Working…">
+                Put back in service
+              </SubmitButton>
+            </ButtonForm>
+          )}
+        </div>
+      )}
+
       {/* Down: the one thing on this page that has to stand out */}
-      {openDowntime && (
+      {openDowntime && !removed && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-red-50 px-5 py-4 text-sm">
           <div>
             <strong className="text-red-800">Down for {formatDuration(downtimeHours([openDowntime], openDowntime.startedAt, now, now))}</strong>
@@ -137,11 +156,11 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
         }))}
       />
 
-      {tab === "overview" && <Overview asset={asset} locationLabel={pathLabel(location)} canManage={canManage} canWork={canWork} />}
-      {tab === "work-orders" && <WorkOrdersTab assetId={asset.id} />}
-      {tab === "pm" && <PmTab assetId={asset.id} meterUnit={asset.meterUnit} assetActive={asset.status === "ACTIVE"} canManage={canManage} canWork={canWork} />}
+      {tab === "overview" && <Overview asset={asset} locationLabel={pathLabel(location)} canManage={canManage && !removed} canWork={canWork && !removed} />}
+      {tab === "work-orders" && <WorkOrdersTab assetId={asset.id} removed={removed} />}
+      {tab === "pm" && <PmTab assetId={asset.id} meterUnit={asset.meterUnit} assetActive={asset.status === "ACTIVE"} canManage={canManage && !removed} canWork={canWork} />}
       {tab === "downtime" && <DowntimeTab downtimes={asset.downtimes} now={now} />}
-      {tab === "meter" && asset.meterUnit && <MeterTab assetId={asset.id} meterUnit={asset.meterUnit} currentMeter={asset.currentMeter} updatedAt={asset.meterUpdatedAt} canWork={canWork} canManage={canManage} />}
+      {tab === "meter" && asset.meterUnit && <MeterTab assetId={asset.id} meterUnit={asset.meterUnit} currentMeter={asset.currentMeter} updatedAt={asset.meterUpdatedAt} canWork={canWork && !removed} canManage={canManage && !removed} />}
       {tab === "files" && <FilesTab assetId={asset.id} meId={me.id} canWork={canWork} canManage={canManage} />}
     </>
   );
@@ -150,7 +169,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
 type AssetWithRelations = Prisma.AssetGetPayload<{ include: { parent: true; children: { include: { downtimes: true } } } }>;
 
 async function Overview({ asset, locationLabel, canManage, canWork }: { asset: AssetWithRelations; locationLabel: string; canManage: boolean; canWork: boolean }) {
-  const open = await getOpenWorkOrders({ assetId: asset.id });
+  const open = await getOpenWorkOrders({ assetId: asset.id }, true);
   const details: [string, string | null][] = [
     ["Asset tag", asset.assetTag],
     ["Category", asset.category],
@@ -158,12 +177,12 @@ async function Overview({ asset, locationLabel, canManage, canWork }: { asset: A
     ["Manufacturer", asset.manufacturer],
     ["Model", asset.model],
     ["Serial number", asset.serialNumber],
-    ["Status", asset.status.toLowerCase()],
+    ["Status", ASSET_STATUS_LABEL[asset.status]],
   ];
   return (
     <div className="grid gap-6 @4xl:grid-cols-3">
       <div className="space-y-6 @4xl:col-span-2">
-        <Card title="Open work orders">
+        <Card title={asset.status === "RETIRED" ? "Unfinished work orders" : "Open work orders"}>
           <OpenWorkOrderList rows={open} showAsset={false} empty="No open work orders." />
         </Card>
         <Card
@@ -185,7 +204,7 @@ async function Overview({ asset, locationLabel, canManage, canWork }: { asset: A
                   <Link href={`/assets/${c.id}`} className="link">
                     {c.name}
                   </Link>
-                  {c.downtimes.length ? <DownBadge /> : <span className="text-xs text-emerald-700">Running</span>}
+                  {c.status === "RETIRED" ? <span className="text-xs text-neutral-500">Removed</span> : c.downtimes.length ? <DownBadge /> : <span className="text-xs text-emerald-700">Running</span>}
                 </li>
               ))}
             </ul>
@@ -220,14 +239,14 @@ async function Overview({ asset, locationLabel, canManage, canWork }: { asset: A
   );
 }
 
-async function WorkOrdersTab({ assetId }: { assetId: string }) {
+async function WorkOrdersTab({ assetId, removed }: { assetId: string; removed: boolean }) {
   const [open, history] = await Promise.all([
-    getOpenWorkOrders({ assetId }),
+    getOpenWorkOrders({ assetId }, true),
     db.workOrder.findMany({ where: { assetId, status: "COMPLETE" }, include: workOrderInclude, orderBy: [{ completedAt: "desc" }, { number: "desc" }], take: 100 }),
   ]);
   return (
     <div className="space-y-6">
-      <Card title="Open">
+      <Card title={removed ? "Unfinished" : "Open"}>
         <OpenWorkOrderList rows={open} showAsset={false} empty="No open work orders." />
       </Card>
       <Card title="History">

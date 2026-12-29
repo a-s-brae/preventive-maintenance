@@ -22,6 +22,8 @@ export function WorkOrderForm({
   defaultAssetId?: string;
 }) {
   const isPm = workOrder?.type === "PM";
+  // Equipment that isn't in the list (removed): make them pick, or the browser picks the first one.
+  const assetId = workOrder?.assetId ?? defaultAssetId;
   return (
     <ActionForm action={action} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -39,7 +41,7 @@ export function WorkOrderForm({
               </select>
             </Field>
             <Field label="Asset *">
-              <select name="assetId" required defaultValue={workOrder?.assetId ?? defaultAssetId ?? ""} className="input">
+              <select name="assetId" required defaultValue={assets.some((a) => a.id === assetId) ? assetId : ""} className="input">
                 <option value="" disabled>
                   Pick an asset…
                 </option>

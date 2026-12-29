@@ -1,4 +1,5 @@
 import { currentUser } from "@/auth";
+import { ASSET_STATUS_LABEL } from "@/lib/work-orders";
 import { can } from "@/lib/permissions";
 import { csvDate, csvResponse, toCsv } from "@/lib/csv";
 import { db } from "@/lib/db";
@@ -27,12 +28,12 @@ export async function GET() {
       a.manufacturer,
       a.model,
       a.serialNumber,
-      a.status.toLowerCase(),
+      ASSET_STATUS_LABEL[a.status].toLowerCase(),
       a.currentMeter,
       a.meterUnit,
       csvDate(a.meterUpdatedAt),
-      a._count.tasks,
-      a._count.workOrders,
+      a.status === "RETIRED" ? 0 : a._count.tasks,
+      a.status === "RETIRED" ? 0 : a._count.workOrders,
       a.notes,
     ]),
   );

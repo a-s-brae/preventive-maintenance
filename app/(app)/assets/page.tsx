@@ -7,6 +7,7 @@ import { formatNumber } from "@/lib/forms";
 import { getLocationTree } from "@/lib/queries";
 import { compareDue, computeDue } from "@/lib/schedule";
 import { descendantIds, flattenTree } from "@/lib/tree";
+import { ASSET_STATUS_LABEL } from "@/lib/work-orders";
 import { AutoSubmitSelect } from "@/components/auto-submit";
 import { MoreMenu } from "@/components/more-menu";
 import { EquipmentTabs } from "@/components/section-tabs";
@@ -88,7 +89,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
           aria-pressed={!!all}
           className="chip"
         >
-          Show retired
+          Show removed
         </Link>
         {(q || location || down || all) && (
           <Link href="/assets" className="link text-sm">
@@ -131,10 +132,10 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
                           </div>
                         </div>
                       </td>
-                      <td>{a.downtimes.length ? <DownBadge /> : <span className="text-xs text-emerald-700">Running</span>}</td>
+                      <td>{a.status === "RETIRED" ? "—" : a.downtimes.length ? <DownBadge /> : <span className="text-xs text-emerald-700">Running</span>}</td>
                       <td>
                         {a.status !== "ACTIVE" ? (
-                          <span className="text-xs text-neutral-500">{a.status.toLowerCase()}</span>
+                          <span className="text-xs text-neutral-500">{ASSET_STATUS_LABEL[a.status]}</span>
                         ) : (
                           <StatusBadge status={worst?.status ?? "NO_SCHEDULE"} />
                         )}
@@ -150,7 +151,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
                         )}
                       </td>
                       <td className="text-neutral-600 tabular-nums">{a.meterUnit ? `${formatNumber(a.currentMeter)} ${a.meterUnit}` : "—"}</td>
-                      <td className="tabular-nums">{a._count.workOrders || "—"}</td>
+                      <td className="tabular-nums">{(a.status !== "RETIRED" && a._count.workOrders) || "—"}</td>
                     </tr>
                   );
                 })}

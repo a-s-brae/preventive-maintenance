@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { z } from "zod";
-import { assetSchema, completeSchema, firstError, optMeter, partSchema, taskSchema } from "./forms";
+import { assetSchema, completeSchema, firstError, optMeter, partSchema, removeSchema, taskSchema } from "./forms";
 
 it("won't take a completion date in the future", () => {
   const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
@@ -27,4 +27,14 @@ it("says what's wrong in plain words, and which field it's about", () => {
   expect(first(taskSchema, { ...task, calendarEvery: "1", startDate: "soon" })).toEqual({ error: "Enter a date", field: "startDate" });
   expect(first(taskSchema, { ...task, calendarEvery: "1", calendarUnit: "QUARTER" })).toEqual({ error: "Use days, weeks, months or years", field: "calendarUnit" });
   expect(firstError(optMeter.safeParse("abc").error!, "value")).toEqual({ error: "Enter a number", field: "value" });
+});
+
+it("reads why equipment was removed", () => {
+  const read = (v: object) => removeSchema.safeParse({ removedAt: "2026-01-05", note: "", ...v });
+  expect(read({ how: "Sold" }).data?.reason).toBe("Sold");
+  expect(read({ how: "Sold", note: "to Acme" }).data?.reason).toBe("Sold: to Acme");
+  expect(read({ how: "Other", note: "Lent out" }).data?.reason).toBe("Lent out");
+  expect(firstError(read({ how: "Other" }).error!).field).toBe("note");
+  expect(firstError(read({ how: "" }).error!)).toEqual({ error: "Pick what happened to it", field: "how" });
+  expect(read({ how: "Sold", removedAt: "2999-01-01" }).success).toBe(false);
 });

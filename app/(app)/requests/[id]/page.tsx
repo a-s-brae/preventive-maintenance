@@ -101,6 +101,11 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
 
           {pending && (
             <>
+              {r.asset?.status === "RETIRED" && (
+                <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+                  <strong>{r.asset.name} was removed.</strong> Reject this request, or pick the equipment it&apos;s really about.
+                </p>
+              )}
               <Card title="Approve">
                 <ApproveForm action={approveRequest.bind(null, r.id)} assets={assets} users={users} defaults={{ assetId: r.assetId, priority: r.priority }} />
               </Card>

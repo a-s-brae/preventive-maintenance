@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getAllOpenWorkOrders } from "@/lib/queries";
 import { entryMinutes } from "@/lib/labor";
 import { roundQty } from "@/lib/parts";
-import { buckets, complianceByBucket, completedByBucket, pmCompliance, reliability, type ReportRange } from "@/lib/reports";
+import { buckets, complianceByBucket, completedByBucket, pmCompliance, reliability, shareInService, type ReportRange } from "@/lib/reports";
 
 /** Hourly labor rate from the URL, else the LABOR_RATE setting, else none. */
 export function laborRate(param: string | undefined): number | null {
@@ -23,12 +23,12 @@ export async function loadReport(range: ReportRange, rate: number | null, now: D
 
   const [assets, pmWorkOrders, completed, createdCount, downtimes, partUsages, labor, open] = await Promise.all([
     db.asset.findMany({
-      select: { id: true, name: true, assetTag: true, status: true, location: { select: { name: true } } },
+      select: { id: true, name: true, assetTag: true, status: true, removedAt: true, location: { select: { name: true } } },
       orderBy: { name: "asc" },
     }),
     db.workOrder.findMany({
       where: { type: "PM", OR: [{ dueDate: window }, { dueDate: null, completedAt: window }] },
-      select: { assetId: true, status: true, dueDate: true, dueMeter: true, completedAt: true, meterReading: true },
+      select: { assetId: true, status: true, dueDate: true, dueMeter: true, completedAt: true, meterReading: true, asset: { select: { status: true, removedAt: true } } },
     }),
     db.workOrder.findMany({ where: { status: "COMPLETE", completedAt: window }, select: { assetId: true, type: true, completedAt: true } }),
     db.workOrder.count({ where: { createdAt: { gte: range.from, lt: range.to } } }),
@@ -49,9 +49,10 @@ export async function loadReport(range: ReportRange, rate: number | null, now: D
 
   const inRange = <T extends { completedAt: Date | null }>(rows: T[]) =>
     rows.filter((r) => r.completedAt && r.completedAt >= range.from && r.completedAt < range.to);
-  // Assets that existed for the range: everything not retired, plus retired ones that had downtime.
+  // Assets in service during the range: removed ones count up to the day they went (day unknown: only if they had downtime).
   const downAssets = new Set(downtimes.map((d) => d.assetId));
-  const fleetSize = assets.filter((a) => a.status !== "RETIRED" || downAssets.has(a.id)).length;
+  const inService = (a: (typeof assets)[number]) => shareInService(a, range, now) ?? (downAssets.has(a.id) ? 1 : 0);
+  const fleetSize = assets.reduce((n, a) => n + inService(a), 0);
 
   // Per-asset numbers, for the table and the bar charts.
   const perAsset = assets
@@ -71,7 +72,7 @@ export async function loadReport(range: ReportRange, rate: number | null, now: D
           downtimes.filter((d) => d.assetId === a.id),
           range,
           now,
-          1,
+          inService(a),
         ),
         laborMinutes,
         partsCost: roundQty(parts),

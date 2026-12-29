@@ -79,7 +79,7 @@ export async function gatherDigests(baseUrl: string): Promise<{ email: string; i
   const [users, open, down, pendingRequests, parts] = await Promise.all([
     db.user.findMany({ where: { active: true, emailDigest: true, role: { in: ["ADMIN", "TECH"] } } }),
     getOpenWorkOrders(),
-    db.downtime.findMany({ where: { endedAt: null }, include: { asset: true } }),
+    db.downtime.findMany({ where: { endedAt: null, asset: { status: { not: "RETIRED" } } }, include: { asset: true } }),
     db.request.count({ where: { status: "PENDING" } }),
     db.part.findMany({ where: { active: true } }),
   ]);

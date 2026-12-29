@@ -10,6 +10,8 @@ export const STATUS_LABEL = { OPEN: "Open", IN_PROGRESS: "In progress", ON_HOLD:
 export const PRIORITY_LABEL = { NONE: "None", LOW: "Low", MEDIUM: "Medium", HIGH: "High" } as const;
 export const TYPE_LABEL = { PM: "PM", REPAIR: "Repair", INSPECTION: "Inspection" } as const;
 
+export const ASSET_STATUS_LABEL = { ACTIVE: "Active", INACTIVE: "Inactive", RETIRED: "Removed" } as const;
+
 /** Open work orders due within this many days show as "due soon". */
 export const WO_DUE_SOON_DAYS = 7;
 
@@ -20,7 +22,7 @@ export const OPEN_STATUSES = ["OPEN", "IN_PROGRESS", "ON_HOLD"] as const;
 /** Due status of an open work order, by date and (for usage PM) meter.
  *  `usageEvery` is the PM's usage interval, for the "due soon" window. */
 export function workOrderDue(
-  wo: Pick<WorkOrder, "status" | "dueDate" | "dueMeter">,
+  wo: Pick<WorkOrder, "status" | "dueDate" | "dueMeter"> & { asset?: { status: string } },
   currentMeter: number | null,
   usageEvery: number | null = null,
   now: Date = new Date(),
@@ -28,6 +30,8 @@ export function workOrderDue(
   const daysLeft = wo.dueDate ? daysUntil(wo.dueDate, now) : null;
   const meterLeft = wo.dueMeter != null && currentMeter != null ? wo.dueMeter - currentMeter : null;
   if (wo.status === "COMPLETE") return { status: "OK", daysLeft: null, meterLeft: null };
+  // Nothing is late on equipment that was removed.
+  if (wo.asset?.status === "RETIRED") return { status: "NO_SCHEDULE", daysLeft: null, meterLeft: null };
   if ((daysLeft != null && daysLeft < 0) || (meterLeft != null && meterLeft <= 0)) return { status: "OVERDUE", daysLeft, meterLeft };
   const meterSoon = meterLeft != null && usageEvery != null && meterLeft <= usageEvery * USAGE_DUE_SOON_FRACTION;
   if ((daysLeft != null && daysLeft <= WO_DUE_SOON_DAYS) || meterSoon) return { status: "DUE_SOON", daysLeft, meterLeft };

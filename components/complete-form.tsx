@@ -25,6 +25,7 @@ export function CompleteForm({
   currentMeter,
   meterRequired,
   assetDown = false,
+  canFollowUp,
 }: {
   action: Action;
   saveAnswer: SaveAnswer;
@@ -35,6 +36,8 @@ export function CompleteForm({
   meterRequired: boolean;
   /** The asset has open downtime: offer to mark it back up. */
   assetDown?: boolean;
+  /** Off for removed equipment: nothing left to repair. */
+  canFollowUp: boolean;
 }) {
   const [saveState, setSaveState] = useState<SaveState>({ kind: "idle" });
   const [queue] = useState(
@@ -123,7 +126,7 @@ export function CompleteForm({
       <Field label="Notes">
         <textarea ref={notes} name="notes" rows={4} className="input" placeholder="What was done, parts used, issues found…" />
       </Field>
-      {flagged.size > 0 && (
+      {canFollowUp && flagged.size > 0 && (
         <label className="flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-200">
           <input type="checkbox" name="followUp" defaultChecked className="mt-0.5 size-4" />
           <span>

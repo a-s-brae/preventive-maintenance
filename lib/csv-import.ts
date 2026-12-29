@@ -184,6 +184,7 @@ interface ExistingAsset {
   assetTag: string | null;
   parentId: string | null;
   currentMeter: number | null;
+  status?: string;
 }
 
 /** A location path as written: "Main plant › Compressor room", "Main plant > Line 3", "Main plant / Line 3". */
@@ -233,9 +234,9 @@ export function planAssetImport(table: string[][], existing: ExistingAsset[]): P
     if (parent !== undefined) data.parent = parent;
     const status = get("status");
     if (status) {
-      const s = status.toUpperCase();
+      const s = status.toUpperCase() === "REMOVED" ? "RETIRED" : status.toUpperCase(); // files from before say "retired"
       if (s === "ACTIVE" || s === "INACTIVE" || s === "RETIRED") data.status = s;
-      else messages.push(`Status "${status}" should be active, inactive or retired`);
+      else messages.push(`Status "${status}" should be active, inactive or removed`);
     }
     const meter = readNumber(get("meter"), "Meter", messages);
 
@@ -243,9 +244,15 @@ export function planAssetImport(table: string[][], existing: ExistingAsset[]): P
     let match: ExistingAsset | undefined;
     if (tag) match = byTag.get(tag.toLowerCase());
     else {
-      const same = byName.get(name.toLowerCase()) ?? [];
+      const named = byName.get(name.toLowerCase()) ?? [];
+      // Equipment in service comes before something removed with the same name.
+      const live = named.filter((a) => a.status !== "RETIRED");
+      const same = live.length && data.status !== "RETIRED" ? live : named;
       if (same.length === 1) match = same[0];
       else if (same.length > 1) messages.push(`${same.length} assets are called "${name}" — add an Asset tag column to say which one`);
+    }
+    if (match?.status === "RETIRED" && data.status !== "RETIRED") {
+      messages.push(`${match.name} was removed. Put it back in service first, or if this is a new one, give it its own asset tag`);
     }
     if (meter != null) {
       if (match?.currentMeter != null && meter < match.currentMeter) messages.push(`Meter ${meter} is below the current reading (${match.currentMeter})`);
@@ -262,11 +269,16 @@ export function planAssetImport(table: string[][], existing: ExistingAsset[]): P
   const keyFor = (r: PlannedRow<AssetImport>) => r.id ?? `new:${r.line}`;
   const findParent = (ref: string): string | null | "ambiguous" => {
     const l = ref.toLowerCase();
-    const inFile = out.rows.filter((r) => r.data && (r.data.assetTag?.toLowerCase() === l || r.data.name.toLowerCase() === l));
+    // As above: equipment in service comes before something removed with the same name.
+    const found = out.rows.filter((r) => r.data && (r.data.assetTag?.toLowerCase() === l || r.data.name.toLowerCase() === l));
+    const kept = found.filter((r) => r.data!.status !== "RETIRED");
+    const inFile = kept.length ? kept : found;
     if (inFile.length === 1) return keyFor(inFile[0]);
     const tagged = byTag.get(l);
     if (tagged) return tagged.id;
-    const named = byName.get(l) ?? [];
+    const all = byName.get(l) ?? [];
+    const live = all.filter((a) => a.status !== "RETIRED");
+    const named = live.length ? live : all;
     if (named.length === 1) return named[0].id;
     return inFile.length + named.length > 1 ? "ambiguous" : null;
   };

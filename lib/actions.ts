@@ -33,6 +33,7 @@ import {
   optMeter,
   passwordProblem,
   rejectSchema,
+  removeSchema,
   requestSchema,
   taskSchema,
   templateSchema,
@@ -45,8 +46,9 @@ import { findInvite, inviteKey, redeemInvite, sendInvite } from "@/lib/invites";
 import { adminIds, notify } from "@/lib/notify";
 import { ASSIGNABLE } from "@/lib/queries";
 import { loadSampleData } from "@/lib/sample-data";
+import { removeAssets, restoreAssets } from "@/lib/removal";
 import { nextFixedCycle } from "@/lib/schedule";
-import { wouldCycle } from "@/lib/tree";
+import { descendantIds, wouldCycle } from "@/lib/tree";
 import { followUpFor, openPmWorkOrder, refreshOpenPmWorkOrder, syncPmWorkOrders, woNumber } from "@/lib/work-orders";
 import { requestNumber } from "@/lib/downtime";
 
@@ -70,6 +72,13 @@ class FormError extends Error {
 async function checkAssignee(tx: Tx | typeof db, userId: string | null | undefined, field: string) {
   if (userId && !(await tx.user.count({ where: { id: userId, ...ASSIGNABLE } }))) {
     throw new FormError("That person can't be given work: pick an active admin or technician", field);
+  }
+}
+
+/** No new work on equipment that was removed (say, from a page left open). */
+async function checkNotRemoved(tx: Tx | typeof db, assetId: string | null | undefined, field?: string) {
+  if (assetId && (await tx.asset.count({ where: { id: assetId, status: "RETIRED" } }))) {
+    throw new FormError("That equipment was removed. An admin can put it back in service", field);
   }
 }
 
@@ -102,12 +111,18 @@ export async function saveAsset(assetId: string | null, _prev: FormState, fd: Fo
   let id: string;
   try {
     if (assetId) {
-      id = (await db.asset.update({ where: { id: assetId }, data })).id;
+      // Removed equipment stays removed when its details are edited.
+      const { status } = await db.asset.findUniqueOrThrow({ where: { id: assetId }, select: { status: true } });
+      id = (await db.asset.update({ where: { id: assetId }, data: { ...data, ...(status === "RETIRED" && { status }) } })).id;
     } else {
       id = (await db.asset.create({ data })).id;
     }
   } catch (e) {
-    if (isUniqueViolation(e)) return { error: `Asset tag "${data.assetTag}" is already in use`, field: "assetTag" };
+    if (isUniqueViolation(e)) {
+      const holder = await db.asset.findFirst({ where: { assetTag: data.assetTag, status: "RETIRED" }, select: { name: true } });
+      const why = holder ? `is still on ${holder.name}, which was removed. Clear it there first (Equipment, Show removed)` : "is already in use";
+      return { error: `Asset tag "${data.assetTag}" ${why}`, field: "assetTag" };
+    }
     throw e;
   }
   revalidatePath("/", "layout");
@@ -121,6 +136,31 @@ export async function loadSampleAssets() {
   revalidatePath("/", "layout");
 }
 
+/** Equipment that was sold, scrapped…: out of service, history kept. */
+export async function removeEquipment(assetId: string, _prev: FormState, fd: FormData): Promise<FormState> {
+  const user = await requirePermission("manage");
+  const parsed = removeSchema.safeParse(fields(fd));
+  if (!parsed.success) return firstError(parsed.error);
+  await db.$transaction(async (tx) => {
+    const all = await tx.asset.findMany({ select: { id: true, parentId: true, name: true, status: true } });
+    const below = descendantIds(all, assetId);
+    const inService = new Set(all.filter((a) => a.status !== "RETIRED" && below.has(a.id)).map((a) => a.id));
+    if (!inService.has(assetId)) return; // someone else just removed it
+    const ids = [...new Set([assetId, ...fd.getAll("with").map(String)])].filter((id) => inService.has(id));
+    await removeAssets(tx, ids, { ...parsed.data, userId: user.id });
+  });
+  revalidatePath("/", "layout");
+  redirect(`/assets/${assetId}`);
+}
+
+/** Put removed equipment back in service. */
+export async function restoreEquipment(assetId: string) {
+  await requirePermission("manage");
+  await db.$transaction((tx) => restoreAssets(tx, assetId));
+  revalidatePath("/", "layout");
+}
+
+/** Wipes it and its history: only for equipment added by mistake. */
 export async function deleteAsset(assetId: string) {
   await requirePermission("manage");
   await db.asset.delete({ where: { id: assetId } });
@@ -200,6 +240,7 @@ export async function saveTask(
 
   try {
     await checkAssignee(db, data.defaultAssigneeId, "defaultAssigneeId");
+    if (!ids.taskId) await checkNotRemoved(db, ids.assetId);
   } catch (e) {
     if (e instanceof FormError) return { error: e.message, field: e.field };
     throw e;
@@ -234,6 +275,11 @@ export async function deleteTask(taskId: string) {
 /** Create a PM schedule's work order now, before it comes due. */
 export async function startPmNow(taskId: string) {
   const user = await requirePermission("work");
+  const { asset } = await db.pmTask.findUniqueOrThrow({ where: { id: taskId }, select: { asset: { select: { id: true, status: true } } } });
+  if (asset.status === "RETIRED") {
+    revalidatePath("/", "layout");
+    redirect(`/assets/${asset.id}`); // which says it was removed
+  }
   const wo = await openPmWorkOrder(db, taskId, user.id);
   revalidatePath("/", "layout");
   redirect(`/work-orders/${wo.id}`);
@@ -256,6 +302,9 @@ export async function saveWorkOrder(workOrderId: string | null, _prev: FormState
 
   try {
     await checkAssignee(db, data.assignedToId, "assignedToId");
+    // An edit may keep its own equipment if that was removed, but not move to some that was.
+    const existing = workOrderId ? await db.workOrder.findUniqueOrThrow({ where: { id: workOrderId }, select: { type: true, assetId: true } }) : null;
+    if (existing?.type !== "PM" && existing?.assetId !== w.assetId) await checkNotRemoved(db, w.assetId, "assetId");
   } catch (e) {
     if (e instanceof FormError) return { error: e.message, field: e.field };
     throw e;
@@ -304,8 +353,8 @@ export async function setWorkOrderStatus(workOrderId: string, status: "OPEN" | "
   await db.$transaction(async (tx) => {
     // Lock the row so a completion happening at the same moment can't be undone.
     await tx.$queryRaw`SELECT id FROM "WorkOrder" WHERE id = ${workOrderId} FOR UPDATE`;
-    const wo = await tx.workOrder.findUniqueOrThrow({ where: { id: workOrderId } });
-    if (wo.status === "COMPLETE") return;
+    const wo = await tx.workOrder.findUniqueOrThrow({ where: { id: workOrderId }, include: { asset: { select: { status: true } } } });
+    if (wo.status === "COMPLETE" || wo.asset.status === "RETIRED") return;
     await tx.workOrder.update({
       where: { id: workOrderId },
       data: status === "IN_PROGRESS" ? startWork(wo, user.id) : { status },
@@ -407,7 +456,9 @@ export async function completeWorkOrder(workOrderId: string, _prev: FormState, f
 
       // Problems found on an inspection become a repair work order, if asked for.
       const problems = findProblems(results);
-      if (problems.length && fd.get("followUp") === "on") {
+      // Nothing to repair on equipment that's gone; the problems stay in its results.
+      const gone = await tx.asset.count({ where: { id: wo.assetId, status: "RETIRED" } });
+      if (problems.length && !gone && fd.get("followUp") === "on") {
         const fu = await tx.workOrder.create({ data: { ...followUpFor(wo, problems, performedAt), createdById: user.id } });
         await notify(
           tx,
@@ -485,7 +536,9 @@ export async function deleteLocation(locationId: string, _prev: FormState, _fd: 
   await requirePermission("manage");
   const loc = await db.location.findUniqueOrThrow({ where: { id: locationId }, include: { _count: { select: { children: true, assets: true } } } });
   if (loc._count.children || loc._count.assets) {
-    return { error: `Move its ${loc._count.children} sub-location(s) and ${loc._count.assets} asset(s) somewhere else first` };
+    const removed = await db.asset.count({ where: { locationId, status: "RETIRED" } });
+    const where = removed ? ` (${removed} removed: find ${removed === 1 ? "it" : "them"} with Show removed on the Equipment page)` : "";
+    return { error: `Move its ${loc._count.children} sub-location(s) and ${loc._count.assets} asset(s) somewhere else first${where}` };
   }
   await db.location.delete({ where: { id: locationId } });
   revalidatePath("/", "layout");
@@ -519,6 +572,12 @@ export async function markAssetDown(assetId: string, _prev: FormState, fd: FormD
   const user = await requirePermission("work");
   const parsed = downSchema.safeParse(fields(fd));
   if (!parsed.success) return firstError(parsed.error);
+  try {
+    await checkNotRemoved(db, assetId);
+  } catch (e) {
+    if (e instanceof FormError) return { error: e.message };
+    throw e;
+  }
   await startDowntime(db, { assetId, userId: user.id, reason: parsed.data.reason });
   revalidatePath("/", "layout");
   return {};
@@ -538,6 +597,12 @@ export async function createRequest(_prev: FormState, fd: FormData): Promise<For
   if (!parsed.success) return firstError(parsed.error);
   const r = parsed.data;
   if (r.assetDown && !r.assetId) return { error: "Pick the machine that's down, so it can be logged as down", field: "assetId" };
+  try {
+    await checkNotRemoved(db, r.assetId, "assetId");
+  } catch (e) {
+    if (e instanceof FormError) return { error: e.message, field: e.field };
+    throw e;
+  }
 
   const request = await db.$transaction(async (tx) => {
     const req = await tx.request.create({
@@ -583,6 +648,7 @@ export async function approveRequest(requestId: string, _prev: FormState, fd: Fo
       const req = await tx.request.findUniqueOrThrow({ where: { id: requestId }, include: { requestedBy: true } });
       if (req.status !== "PENDING") throw new FormError("This request has already been reviewed");
       await checkAssignee(tx, a.assignedToId, "assignedToId");
+      await checkNotRemoved(tx, a.assetId, "assetId");
       const by = req.requestedBy ? (req.requestedBy.name ?? req.requestedBy.email) : "someone";
       const wo = await tx.workOrder.create({
         data: {
@@ -747,8 +813,8 @@ export async function startTimer(workOrderId: string) {
   const user = await requirePermission("work");
   await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "WorkOrder" WHERE id = ${workOrderId} FOR UPDATE`;
-    const wo = await tx.workOrder.findUniqueOrThrow({ where: { id: workOrderId } });
-    if (wo.status === "COMPLETE") return;
+    const wo = await tx.workOrder.findUniqueOrThrow({ where: { id: workOrderId }, include: { asset: { select: { status: true } } } });
+    if (wo.status === "COMPLETE" || wo.asset.status === "RETIRED") return;
     await tx.laborEntry.createMany({
       data: [{ workOrderId, userId: user.id, startedAt: new Date(), runningKey: runningKey(user.id, workOrderId) }],
       skipDuplicates: true,
@@ -1034,14 +1100,14 @@ async function planImport(kind: ImportKind, text: string) {
   const table = parseCsv(text);
   if (kind === "assets") {
     const [assets, locations] = await Promise.all([
-      db.asset.findMany({ select: { id: true, name: true, assetTag: true, parentId: true, currentMeter: true } }),
+      db.asset.findMany({ select: { id: true, name: true, assetTag: true, parentId: true, currentMeter: true, status: true } }),
       db.location.findMany({ select: { id: true, name: true, parentId: true } }),
     ]);
     const plan = planAssetImport(table, assets);
     return { plan, newLocations: missingLocations(plan, locations).map((p) => p.join(" › ")), run: (userId: string) => runAssetImport(plan, userId) };
   }
   if (kind === "schedules") {
-    const [assets, tasks] = await Promise.all([db.asset.findMany({ select: { id: true, name: true, assetTag: true, meterUnit: true } }), db.pmTask.findMany()]);
+    const [assets, tasks] = await Promise.all([db.asset.findMany({ where: { status: { not: "RETIRED" } }, select: { id: true, name: true, assetTag: true, meterUnit: true } }), db.pmTask.findMany()]);
     const plan = planTaskImport(table, assets, tasks);
     const run = async () => {
       const result = await runTaskImport(plan);

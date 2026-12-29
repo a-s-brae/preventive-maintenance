@@ -91,6 +91,14 @@ export const assetSchema = z.object({
   notes: optText,
 });
 
+/** What can happen to equipment that's removed. */
+export const REMOVED_HOW = ["Sold", "Scrapped", "Returned to supplier", "Other"] as const;
+
+export const removeSchema = z
+  .object({ how: z.enum(REMOVED_HOW, "Pick what happened to it"), removedAt: pastDate, note: optText })
+  .refine((r) => r.how !== "Other" || r.note, { message: "Say what happened to it", path: ["note"] })
+  .transform((r) => ({ at: r.removedAt, reason: r.how === "Other" ? r.note! : r.note ? `${r.how}: ${r.note}` : r.how }));
+
 const priority = z.enum(["NONE", "LOW", "MEDIUM", "HIGH"]).default("NONE");
 const optDate = z.preprocess(blankToUndef, dateOnly.optional());
 

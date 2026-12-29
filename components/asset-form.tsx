@@ -57,11 +57,14 @@ export function AssetForm({
           </datalist>
         </Field>
         <Field label="Status">
-          <select name="status" defaultValue={asset?.status ?? "ACTIVE"} className="input">
-            <option value="ACTIVE">Active</option>
-            <option value="INACTIVE">Inactive (PM paused)</option>
-            <option value="RETIRED">Retired</option>
-          </select>
+          {asset?.status === "RETIRED" ? (
+            <input value="Removed" disabled className="input" />
+          ) : (
+            <select name="status" defaultValue={asset?.status ?? "ACTIVE"} className="input">
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive (PM paused)</option>
+            </select>
+          )}
         </Field>
         <Field label="Manufacturer">
           <input name="manufacturer" defaultValue={v("manufacturer")} className="input" />

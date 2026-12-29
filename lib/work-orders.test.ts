@@ -10,6 +10,7 @@ it("rates open work orders by due date", () => {
   expect(workOrderDue({ ...open, dueDate: d("2026-03-17") }, null, null, now).status).toBe("DUE_SOON");
   expect(workOrderDue({ ...open, dueDate: d("2026-03-18") }, null, null, now).status).toBe("OK");
   expect(workOrderDue(open, null, null, now).status).toBe("NO_SCHEDULE");
+  expect(workOrderDue({ ...open, dueDate: d("2026-03-09"), asset: { status: "RETIRED" } }, null, null, now).status).toBe("NO_SCHEDULE");
 });
 
 it("rates usage PM work orders by meter", () => {

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { buckets, completedByBucket, formatHours, parseRange, pmCompliance, pmOutcome, reliability, type PmWorkOrder } from "./reports";
+import { buckets, completedByBucket, formatHours, parseRange, pmCompliance, pmOutcome, reliability, shareInService, type PmWorkOrder } from "./reports";
 
 const d = (s: string) => new Date(s.length === 10 ? `${s}T12:00:00Z` : s);
 const now = new Date("2026-10-06T15:00:00Z");
@@ -32,6 +32,10 @@ it("scores PM compliance", () => {
   expect(pmOutcome(wos[3], range, now)).toBe(null);
   expect(pmCompliance(wos, range, now)).toEqual({ due: 5, onTime: 2, late: 2, missed: 1, percent: 40 });
   expect(pmCompliance([], range, now).percent).toBe(null);
+  // Removed equipment: missed before it went, not after.
+  const gone = (removedAt: string) => pm({ dueDate: d("2026-10-01"), status: "OPEN", asset: { status: "RETIRED", removedAt: d(removedAt) } });
+  expect(pmOutcome(gone("2026-10-03"), range, now)).toBe("MISSED");
+  expect(pmOutcome(gone("2026-10-01"), range, now)).toBe(null);
 });
 
 it("works out downtime, MTTR and MTBF", () => {
@@ -81,4 +85,14 @@ it("formats hours", () => {
   expect(formatHours(null)).toBe("—");
   expect(formatHours(0.01)).toBe("<0.1 h");
   expect(formatHours(0)).toBe("0 h");
+});
+
+it("counts removed equipment up to the day it went", () => {
+  const range = { from: d("2026-09-01T00:00:00Z"), to: d("2026-09-11T00:00:00Z") };
+  const share = (status: string, removedAt: string | null) => shareInService({ status, removedAt: removedAt ? d(removedAt) : null }, range, now);
+  expect(share("ACTIVE", null)).toBe(1);
+  expect(share("RETIRED", "2026-09-06T00:00:00Z")).toBe(0.5);
+  expect(share("RETIRED", "2026-08-01")).toBe(0);
+  expect(share("RETIRED", "2026-10-01")).toBe(1);
+  expect(share("RETIRED", null)).toBe(null);
 });

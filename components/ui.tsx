@@ -1,6 +1,6 @@
 import Link from "@/components/link";
 import type { Priority, WorkOrderStatus } from "@prisma/client";
-import type { DueInfo, DueStatus } from "@/lib/schedule";
+import { dueLabel, type DueInfo, type DueStatus } from "@/lib/schedule";
 import { PRIORITY_LABEL, STATUS_LABEL as WO_STATUS_LABEL } from "@/lib/work-orders";
 import { formatDate, formatNumber } from "@/lib/forms";
 
@@ -29,7 +29,7 @@ export function StatusDot({ tone, children }: { tone: Tone; children: React.Reac
 const DUE: Record<DueStatus, [string, Tone]> = {
   OVERDUE: ["Overdue", "red"],
   DUE_SOON: ["Due soon", "amber"],
-  OK: ["OK", "green"],
+  OK: ["Up to date", "green"],
   NO_SCHEDULE: ["No schedule", "grey"],
 };
 
@@ -71,14 +71,27 @@ export function DownBadge({ since }: { since?: string }) {
 }
 
 const WO_STATUS_TONE: Record<WorkOrderStatus, Tone> = {
-  OPEN: "blue",
-  IN_PROGRESS: "violet",
+  OPEN: "grey",
+  IN_PROGRESS: "blue",
   ON_HOLD: "amber",
   COMPLETE: "green",
 };
 
 export function WoStatusBadge({ status }: { status: WorkOrderStatus }) {
   return <StatusDot tone={WO_STATUS_TONE[status]}>{WO_STATUS_LABEL[status]}</StatusDot>;
+}
+
+/** When something is due, in a few words and one colour: red when late, amber when soon,
+ *  plain otherwise. The full date is on the record's own page. */
+export function DueLabel({ status, ...due }: { status: DueStatus } & Parameters<typeof dueLabel>[0]) {
+  const tone = status === "OVERDUE" ? "font-medium text-red-700" : status === "DUE_SOON" ? "font-medium text-amber-700" : "text-neutral-600";
+  return (
+    <span className={`text-sm ${tone}`} title={due.date ? formatDate(due.date) : undefined}>
+      {/* The colour in words, for screen readers. */}
+      {status === "OVERDUE" ? <span className="sr-only">Overdue: </span> : status === "DUE_SOON" ? <span className="sr-only">Due soon: </span> : null}
+      {dueLabel(due)}
+    </span>
+  );
 }
 
 const PRIORITY_STYLE: Record<Priority, string> = {
@@ -120,20 +133,9 @@ export function WoDueText({
   return <span>{parts.join(" · ") || "No due date"}</span>;
 }
 
-/** "Mar 3, 2026 (in 4 days)" and/or "1,250 hours (40 left)". */
-export function DueText({ due, meterUnit }: { due: DueInfo; meterUnit: string | null }) {
-  const parts: string[] = [];
-  if (due.nextDueAt) {
-    const d = due.daysLeft!;
-    const rel = d === 0 ? "today" : d > 0 ? `in ${d} day${d === 1 ? "" : "s"}` : `${-d} day${d === -1 ? "" : "s"} late`;
-    parts.push(`${formatDate(due.nextDueAt)} (${rel})`);
-  }
-  if (due.nextDueMeter != null) {
-    const left =
-      due.meterLeft == null ? "no reading yet" : due.meterLeft > 0 ? `${formatNumber(due.meterLeft)} left` : `${formatNumber(-due.meterLeft)} over`;
-    parts.push(`${formatNumber(due.nextDueMeter)} ${meterUnit ?? ""} (${left})`);
-  }
-  return <span>{parts.join(" · ") || "—"}</span>;
+/** DueLabel for a PM schedule. */
+export function ScheduleDue({ due, meterUnit }: { due: DueInfo; meterUnit: string | null }) {
+  return <DueLabel status={due.status} date={due.nextDueAt} daysLeft={due.daysLeft} meter={due.nextDueMeter} meterLeft={due.meterLeft} meterUnit={meterUnit} />;
 }
 
 /** The browser tab's name. React moves it into <head>. Every page needs one: the

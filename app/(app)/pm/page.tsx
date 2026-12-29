@@ -2,7 +2,6 @@ import { requirePermission } from "@/auth";
 import Link from "@/components/link";
 import { startPmNow } from "@/lib/actions";
 import { can } from "@/lib/permissions";
-import { formatDate } from "@/lib/forms";
 import { findPmSchedules, isPaused, parsePmFilters, pmHref, type PmFilters } from "@/lib/pm-filters";
 import { getLocationTree, userLabel } from "@/lib/queries";
 import { describeInterval } from "@/lib/schedule";
@@ -11,7 +10,7 @@ import { AutoSubmitSelect } from "@/components/auto-submit";
 import { MoreMenu } from "@/components/more-menu";
 import { PmTabs } from "@/components/section-tabs";
 import { TreeOptions } from "@/components/tree-select";
-import { Card, DueText, Empty, PageHeader, StatusBadge } from "@/components/ui";
+import { Card, Empty, PageHeader, ScheduleDue } from "@/components/ui";
 import { ButtonForm, SubmitButton } from "@/components/form";
 
 export const dynamic = "force-dynamic";
@@ -38,11 +37,13 @@ export default async function PmSchedulesPage({ searchParams }: { searchParams: 
     ) : (
       task.title
     );
-  const status = (r: Row) => (r.due && !isPaused(r) ? <StatusBadge status={r.due.status} /> : <span className="text-xs text-neutral-500">paused</span>);
+  const due = (r: Row) =>
+    r.due && !isPaused(r) ? <ScheduleDue due={r.due} meterUnit={r.task.asset.meterUnit} /> : <span className="text-sm text-neutral-500">Paused</span>;
+  const repeats = (r: Row) => describeInterval(r.task, r.task.asset.meterUnit).replace(/^./, (c) => c.toUpperCase());
   const workOrder = (r: Row) =>
     r.openWorkOrder ? (
       <Link href={`/work-orders/${r.openWorkOrder.id}`} className="link">
-        {woNumber(r.openWorkOrder.number)} →
+        {woNumber(r.openWorkOrder.number)}
       </Link>
     ) : !isPaused(r) ? (
       <ButtonForm action={startPmNow.bind(null, r.task.id)}>
@@ -63,15 +64,7 @@ export default async function PmSchedulesPage({ searchParams }: { searchParams: 
         />
       </PageHeader>
       <PmTabs active="schedules" showChecklists={canManage} />
-      <p className="mb-4 text-sm text-neutral-600">
-        Each schedule creates a work order when it comes due.
-        {canManage && (
-          <>
-            {" "}
-            To add one, open the equipment and go to its <strong>PM schedules</strong> tab.
-          </>
-        )}
-      </p>
+      {canManage && <p className="mb-4 text-sm text-neutral-600">To add one, open the equipment and go to its PM schedules tab.</p>}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {/* The key: fresh boxes when the filters change by a link, which keeps this page mounted. */}
         <form key={`${f.q ?? ""}|${f.location ?? ""}`} role="search" className="flex w-full flex-wrap gap-2 sm:w-auto">
@@ -98,24 +91,23 @@ export default async function PmSchedulesPage({ searchParams }: { searchParams: 
           </Empty>
         ) : (
           <>
-            <ul className="divide-y divide-neutral-100 text-sm sm:hidden">
+            <ul className="divide-y divide-neutral-200/70 text-sm sm:hidden">
               {rows.map((r) => (
                 <li key={r.task.id} className="py-3">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="text-base font-medium">{name(r.task)}</div>
-                      <Link href={`/assets/${r.task.asset.id}`} className="link inline-flex min-h-11 items-center">
-                        {r.task.asset.name}
-                      </Link>
-                    </div>
-                    <div className="shrink-0">{status(r)}</div>
+                    <div className="min-w-0 text-base font-medium">{name(r.task)}</div>
+                    <div className="max-w-[45%] shrink-0 text-right">{due(r)}</div>
                   </div>
-                  <div className="mt-1 text-neutral-600">{r.due && !isPaused(r) && <DueText due={r.due} meterUnit={r.task.asset.meterUnit} />}</div>
-                  <div className="mt-1 text-xs text-neutral-500">
-                    {describeInterval(r.task, r.task.asset.meterUnit)} · {r.task.lastDoneAt ? `last done ${formatDate(r.task.lastDoneAt)}` : "never done"} ·{" "}
-                    {userLabel(r.task.defaultAssignee)}
+                  <div className="text-neutral-600">
+                    <Link href={`/assets/${r.task.asset.id}`} className="inline-flex min-h-11 items-center">
+                      {r.task.asset.name}
+                    </Link>
+                    {r.task.defaultAssignee && ` · ${userLabel(r.task.defaultAssignee)}`}
                   </div>
-                  <div className="mt-1 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_button]:min-h-11">{workOrder(r)}</div>
+                  <div className="flex items-center justify-between gap-3 text-neutral-500 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_button]:min-h-11">
+                    {repeats(r)}
+                    {workOrder(r)}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -123,31 +115,26 @@ export default async function PmSchedulesPage({ searchParams }: { searchParams: 
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Status</th>
-                    <th>PM</th>
-                    <th>Asset</th>
-                    <th>Interval</th>
+                    <th>Schedule</th>
+                    <th>Repeats</th>
                     <th>Next due</th>
-                    <th>Last done</th>
                     <th>Work order</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.task.id} className={isPaused(r) ? "opacity-50" : ""}>
-                      <td>{status(r)}</td>
                       <td>
                         {name(r.task)}
-                        <div className="text-xs text-neutral-500">{userLabel(r.task.defaultAssignee)}</div>
+                        <div className="mt-0.5 text-xs text-neutral-500">
+                          <Link href={`/assets/${r.task.asset.id}`} className="hover:text-ink hover:underline">
+                            {r.task.asset.name}
+                          </Link>
+                          {r.task.defaultAssignee && ` · ${userLabel(r.task.defaultAssignee)}`}
+                        </div>
                       </td>
-                      <td>
-                        <Link href={`/assets/${r.task.asset.id}`} className="link">
-                          {r.task.asset.name}
-                        </Link>
-                      </td>
-                      <td className="text-neutral-600">{describeInterval(r.task, r.task.asset.meterUnit)}</td>
-                      <td className="text-sm">{r.due ? <DueText due={r.due} meterUnit={r.task.asset.meterUnit} /> : "—"}</td>
-                      <td className="text-neutral-600">{formatDate(r.task.lastDoneAt)}</td>
+                      <td className="text-neutral-600">{repeats(r)}</td>
+                      <td>{due(r)}</td>
                       <td className="whitespace-nowrap">{workOrder(r)}</td>
                     </tr>
                   ))}

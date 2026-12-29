@@ -66,7 +66,7 @@ it("plans an asset import", () => {
   expect(by(4)).toMatchObject({ action: "create", data: { parent: "PR-007" } });
   expect(by(5)).toMatchObject({ action: "update", id: "a2" });
   expect(by(6).action).toBe("skip");
-  expect(by(6).messages[0]).toMatch(/2 assets are called "Fan"/);
+  expect(by(6).messages[0]).toMatch(/2 machines are called "Fan"/);
   expect(by(7)).toMatchObject({ action: "skip", messages: ["Name is empty"] });
   expect(by(8).messages).toEqual(['Status "scrapped" should be active, inactive or removed']);
   expect(by(9).messages).toEqual(["Asset tag AC-001 is also on line 2", "Meter 100 is below the current reading (12000)"]);
@@ -85,7 +85,7 @@ it("plans an asset import", () => {
 
 it("refuses an asset parent loop", () => {
   const plan = planAssetImport(parseCsv("Name,Asset tag,Parent asset\nAir Compressor #1,AC-001,Dryer"), existingAssets);
-  expect(plan.rows[0]).toMatchObject({ action: "skip", messages: ['Parent "Dryer" would put the asset under itself'] });
+  expect(plan.rows[0]).toMatchObject({ action: "skip", messages: ['Parent "Dryer" would put the equipment under itself'] });
 });
 
 it("needs a header with a Name column", () => {

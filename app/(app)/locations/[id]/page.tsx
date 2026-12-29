@@ -50,7 +50,7 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
                 : []),
             ]}
           />
-          {can(me.role, "manage") && <ButtonLink href={`/assets/new?locationId=${id}`}>+ Asset here</ButtonLink>}
+          {can(me.role, "manage") && <ButtonLink href={`/assets/new?locationId=${id}`}>+ Equipment here</ButtonLink>}
         </div>
       </div>
 
@@ -81,7 +81,7 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
         </div>
         <Card title="Inside this location">
           {children.length === 0 ? (
-            <Empty>No sub-locations.</Empty>
+            <Empty>No locations inside.</Empty>
           ) : (
             <ul className="space-y-1.5 text-sm">
               {children.map((c) => (

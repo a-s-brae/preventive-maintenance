@@ -6,14 +6,14 @@ import { downtimeHours, formatDuration, requestNumber } from "@/lib/downtime";
 import { formatQty, stockStatus } from "@/lib/parts";
 import { can } from "@/lib/permissions";
 import { setupSteps, showsGuide } from "@/lib/onboarding";
-import { getAllOpenWorkOrders, userLabel } from "@/lib/queries";
-import { buckets, formatHours, pmCompliance } from "@/lib/reports";
+import { getAllOpenWorkOrders } from "@/lib/queries";
+import { buckets, pmCompliance } from "@/lib/reports";
 import { woNumber } from "@/lib/work-orders";
 import { Donut } from "@/components/charts";
-import { Columns, TrendCard } from "@/components/dash-charts";
+import { TrendCard } from "@/components/dash-charts";
 import { RequestGuide, SetupCard, WorkOrderGuide } from "@/components/getting-started";
 import { OpenWorkOrderList } from "@/components/work-order-table";
-import { ButtonLink, Card, Delta, DownBadge, Empty, PageHeader, PriorityText, RequestStatusBadge, StatTile, StockBadge, TabTitle } from "@/components/ui";
+import { ButtonLink, Card, Delta, DownBadge, Empty, PageHeader, RequestStatusBadge, StatTile, StockBadge, TabTitle } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +40,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const since60 = new Date(now.getTime() - 60 * DAY);
   const last90 = { from: new Date(tomorrow.getTime() - 90 * DAY), to: tomorrow };
 
-  const [guide, open, assetCount, down, pendingRequests, parts, flow, downtimes, pmWorkOrders] = await Promise.all([
+  const [guide, open, assetCount, down, pendingRequests, parts, flow, pmWorkOrders] = await Promise.all([
     gettingStarted(user),
     getAllOpenWorkOrders(),
     db.asset.count(),
@@ -52,10 +52,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     db.workOrder.findMany({
       where: { OR: [{ status: { not: "COMPLETE" } }, { completedAt: { gte: weeks[0].start } }] },
       select: { createdAt: true, completedAt: true, asset: { select: { status: true, removedAt: true } } },
-    }),
-    db.downtime.findMany({
-      where: { startedAt: { lt: now }, OR: [{ endedAt: null }, { endedAt: { gte: since30 } }] },
-      select: { startedAt: true, endedAt: true, asset: { select: { id: true, name: true } } },
     }),
     db.workOrder.findMany({
       where: { type: "PM", OR: [{ dueDate: { gte: last90.from, lt: last90.to } }, { dueDate: null, completedAt: { gte: last90.from, lt: last90.to } }] },
@@ -85,25 +81,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     };
   });
 
-  // Open work per asset, most first.
-  const byAsset = new Map<string, { id: string; name: string; count: number; overdue: number }>();
-  for (const wo of open) {
-    const a = byAsset.get(wo.assetId) ?? { id: wo.assetId, name: wo.asset.name, count: 0, overdue: 0 };
-    a.count++;
-    if (wo.due.status === "OVERDUE") a.overdue++;
-    byAsset.set(wo.assetId, a);
-  }
-  const busiest = [...byAsset.values()].sort((a, b) => b.count - a.count || b.overdue - a.overdue || a.name.localeCompare(b.name)).slice(0, 6);
-
-  // Hours down per asset over the last 30 days.
-  const downBy = new Map<string, { id: string; name: string; hours: number }>();
-  for (const d of downtimes) {
-    const a = downBy.get(d.asset.id) ?? { ...d.asset, hours: 0 };
-    a.hours += downtimeHours([d], since30, now, now);
-    downBy.set(d.asset.id, a);
-  }
-  const mostDown = [...downBy.values()].filter((a) => a.hours > 0).sort((a, b) => b.hours - a.hours).slice(0, 6);
-
   const compliance = pmCompliance(pmWorkOrders, last90, now);
   // Requests to review and low stock sit beside the work lists on wide screens.
   const side = pendingRequests.length > 0 || lowStock.length > 0;
@@ -118,7 +95,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {down.length > 0 && (
         <section className="mb-6 rounded-2xl bg-red-50 p-5 sm:p-6">
           <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-red-900">
-            <DownBadge /> {down.length} asset{down.length === 1 ? " is" : "s are"} down
+            <DownBadge /> {down.length} {down.length === 1 ? "machine is" : "machines are"} down
           </h2>
           <ul className="divide-y divide-red-100 text-sm">
             {down.map((d) => (
@@ -150,18 +127,18 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {!guideBelow && guide}
 
       <div className="mb-6 grid grid-cols-2 gap-4 @3xl:grid-cols-4 @3xl:gap-6" data-tour="tiles">
-        <StatTile label="Overdue" value={overdue} detail={`of ${open.length} open`} alert={overdue > 0} href="/work-orders?due=overdue" />
-        <StatTile tone="blue" label="Due this week" value={open.filter((wo) => wo.due.status === "DUE_SOON").length} detail="next 7 days" href="/work-orders?due=soon" />
+        <StatTile label="Overdue" value={overdue} alert={overdue > 0} href="/work-orders?due=overdue" />
+        <StatTile tone="blue" label="Due this week" value={open.filter((wo) => wo.due.status === "DUE_SOON").length} href="/work-orders?due=soon" />
         <StatTile
           label="Assigned to me"
           value={mine.length}
-          detail={mineOverdue ? `${mineOverdue} overdue` : `${mine.filter((wo) => wo.status === "IN_PROGRESS").length} in progress`}
+          detail={mineOverdue ? `${mineOverdue} overdue` : undefined}
           alert={mineOverdue > 0}
           href="/work-orders?view=mine"
         />
         <StatTile
           tone="blue"
-          label="Completed · 30 days"
+          label="Done in 30 days"
           value={completed30}
           detail={<Delta now={completed30} before={completedBefore} period="vs the 30 days before" />}
           href="/work-orders?view=complete"
@@ -172,12 +149,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <div className="rounded-2xl border border-dashed border-neutral-300 p-6 text-center">
           <h2 className="text-sm font-semibold">No equipment yet</h2>
           <p className="mt-1 text-sm text-neutral-600">
-            Add your first asset, or load a few sample assets (compressor, forklift, HVAC, extinguishers) to see how it works. You can delete the
-            samples later.
+            Add your first machine, or load a few samples to see how it works. You can delete them later.
           </p>
           {can(user.role, "manage") ? (
             <div className="mt-4 flex justify-center gap-2">
-              <ButtonLink href="/assets/new">Add asset</ButtonLink>
+              <ButtonLink href="/assets/new">Add equipment</ButtonLink>
               <form action={loadSampleAssets}>
                 <SubmitButton className="btn-secondary" pendingText="Loading…">
                   Load sample equipment
@@ -192,33 +168,34 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <div className="space-y-6">
           <div className={`grid gap-6 ${side ? "@6xl:grid-cols-3" : ""}`}>
             <div className="space-y-6 @6xl:col-span-2">
+              {/* A technician's own work comes first; everyone else opens theirs from the tile. */}
+              {user.role === "TECH" && mine.length > 0 && (
+                <Card title="Assigned to me">
+                  <OpenWorkOrderList rows={mine.slice(0, SHOWN)} empty="" />
+                  <More count={mine.length - SHOWN} href="/work-orders?view=mine" />
+                </Card>
+              )}
               <Card
                 tour="attention"
                 title="Needs attention"
                 actions={
                   <Link href="/work-orders" className="text-xs text-neutral-500 hover:text-ink">
-                    All work orders →
+                    All<span className="sr-only"> work orders</span> →
                   </Link>
                 }
               >
                 <OpenWorkOrderList rows={attention.slice(0, SHOWN)} empty="Nothing overdue or due this week. Nice." />
                 <More count={attention.length - SHOWN} href="/work-orders" />
               </Card>
-              {mine.length > 0 && (
-                <Card title="Assigned to me">
-                  <OpenWorkOrderList rows={mine.slice(0, SHOWN)} empty="" />
-                  <More count={mine.length - SHOWN} href="/work-orders?view=mine" />
-                </Card>
-              )}
             </div>
             {side && (
               <div className="grid content-start gap-6 @2xl:grid-cols-2 @6xl:grid-cols-1">
                 {pendingRequests.length > 0 && (
                   <Card
-                    title="Requests waiting for review"
+                    title="Requests to review"
                     actions={
                       <Link href="/requests" className="text-xs text-neutral-500 hover:text-ink">
-                        All requests →
+                        All<span className="sr-only"> requests</span> →
                       </Link>
                     }
                   >
@@ -230,12 +207,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                               {r.title}
                             </Link>
                             <div className="text-xs text-neutral-500">
-                              {[requestNumber(r.number), r.asset?.name ?? "no equipment given", r.requestedBy && userLabel(r.requestedBy)].filter(Boolean).join(" · ")}
+                              {r.asset?.name ?? "No equipment given"}
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
+                            {r.priority === "HIGH" && <span className="text-xs font-semibold whitespace-nowrap text-red-700">High priority</span>}
                             {r.assetDown && <DownBadge />}
-                            <PriorityText priority={r.priority} />
                           </div>
                         </li>
                       ))}
@@ -247,7 +224,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                     title="Low stock"
                     actions={
                       <Link href="/parts?stock=low" className="text-xs text-neutral-500 hover:text-ink">
-                        All parts →
+                        All<span className="sr-only"> low-stock parts</span> →
                       </Link>
                     }
                   >
@@ -257,12 +234,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                           <Link href={`/parts/${p.id}`} className="link min-w-0 truncate">
                             {p.name}
                           </Link>
-                          <span className="flex shrink-0 items-center gap-3 text-neutral-600">
-                            <span className="tabular-nums">
+                          {stockStatus(p) === "OUT" ? (
+                            <StockBadge status="OUT" />
+                          ) : (
+                            <span className="shrink-0 text-amber-700 tabular-nums">
                               {formatQty(p.quantity)} {p.unit} left
                             </span>
-                            <StockBadge status={stockStatus(p)} />
-                          </span>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -299,41 +277,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 ]}
               />
             </div>
-            <Card title="Open work by equipment">
-              {busiest.length === 0 ? (
-                <Empty>No open work orders.</Empty>
-              ) : (
-                <ul className="space-y-4">
-                  {busiest.map((a) => (
-                    <li key={a.id} className="text-sm">
-                      <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                        <Link href={`/assets/${a.id}`} className="min-w-0 truncate text-ink hover:underline" title={a.name}>
-                          {a.name}
-                        </Link>
-                        <span className="shrink-0 text-ink tabular-nums">
-                          {a.overdue > 0 && <span className="mr-2 text-xs text-red-700">{a.overdue} overdue</span>}
-                          {a.count}
-                        </span>
-                      </div>
-                      <div className="h-1.5" aria-hidden="true">
-                        <div className="h-full rounded-r bg-chart-1" style={{ width: `${(a.count / busiest[0].count) * 100}%` }} />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          </div>
-
-          <div className="grid gap-6 @3xl:grid-cols-2">
-            <Card title="Downtime by equipment · last 30 days">
-              <Columns
-                color="var(--color-chart-1)"
-                rows={mostDown.map((a) => ({ key: a.id, label: a.name, href: `/assets/${a.id}?tab=downtime`, value: a.hours, display: formatHours(a.hours) }))}
-                emptyText="No equipment was down in the last 30 days."
-              />
-            </Card>
-            <Card title="PM compliance · last 90 days">
+            <Card
+              title="PMs done on time · 90 days"
+              actions={
+                <Link href="/reports" className="text-xs text-neutral-500 hover:text-ink">
+                  Reports →
+                </Link>
+              }
+            >
               <Donut
                 center={compliance.percent == null ? "—" : `${compliance.percent}%`}
                 centerLabel="on time"
@@ -353,7 +304,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 }
 
 /** How many work orders each dashboard list shows; the rest are a tap away. */
-const SHOWN = 8;
+const SHOWN = 6;
 
 function More({ count, href }: { count: number; href: string }) {
   if (count <= 0) return null;

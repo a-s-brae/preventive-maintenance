@@ -19,7 +19,7 @@ import { WorkOrderParts } from "@/components/wo-parts";
 import { ChecklistResults } from "@/components/checklist-results";
 import { CompleteForm } from "@/components/complete-form";
 import { MoreMenu } from "@/components/more-menu";
-import { Card, PriorityText, StatusBadge, TabTitle, WoDueText, WoStatusBadge } from "@/components/ui";
+import { Card, DueLabel, PriorityText, TabTitle, WoDueText, WoStatusBadge } from "@/components/ui";
 import { ButtonForm, SubmitButton } from "@/components/form";
 
 export const dynamic = "force-dynamic";
@@ -152,7 +152,7 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
             {wo.asset.location && <span>· {wo.asset.location.name}</span>}
             {!complete && due.status !== "NO_SCHEDULE" && (
               <span className="inline-flex items-center gap-1">
-                · <StatusBadge status={due.status} />
+                · <DueLabel status={due.status} date={wo.dueDate} daysLeft={due.daysLeft} meter={wo.dueMeter} meterLeft={due.meterLeft} meterUnit={wo.asset.meterUnit} />
               </span>
             )}
             <span>· {userLabel(wo.assignedTo)}</span>
@@ -203,7 +203,7 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
               </div>
             </Card>
           ) : !canWork ? null : (
-            <Card title="Complete this work order">
+            <Card title="Complete work order">
               <CompleteForm
                 action={completeWorkOrder.bind(null, wo.id)}
                 saveAnswer={saveChecklistAnswer.bind(null, wo.id)}

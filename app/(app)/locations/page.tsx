@@ -30,7 +30,7 @@ export default async function LocationsPage() {
       </PageHeader>
       <EquipmentTabs active="locations" />
       <p className="mb-4 text-sm text-neutral-600">
-        Where equipment is, e.g. <em>Main plant › Molding › Line 3</em>. Counts include everything inside a location.
+        Counts include everything inside a location.
       </p>
       <Card>
         {locations.length === 0 ? (
@@ -41,7 +41,7 @@ export default async function LocationsPage() {
               <thead>
                 <tr>
                   <th>Location</th>
-                  <th>Assets</th>
+                  <th>Equipment</th>
                   <th>Down now</th>
                   <th />
                 </tr>
@@ -85,7 +85,7 @@ export default async function LocationsPage() {
         )}
         {unplaced > 0 && (
           <p className="mt-3 text-xs text-neutral-500">
-            {unplaced} asset{unplaced === 1 ? " has" : "s have"} no location yet — edit {unplaced === 1 ? "it" : "them"} to place {unplaced === 1 ? "it" : "them"}.
+            Equipment with no location yet: {unplaced}
           </p>
         )}
       </Card>

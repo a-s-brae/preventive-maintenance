@@ -9,7 +9,7 @@ const SECTIONS: Record<string, Section> = {
   pm: { label: "PM schedules", href: "/pm", group: "Maintenance" },
   tasks: { label: "PM schedules", href: "/pm", group: "Maintenance", one: "PM schedule" },
   checklists: { label: "PM schedules", href: "/pm", group: "Maintenance", one: "checklist" },
-  assets: { label: "Equipment", href: "/assets", group: "Maintenance", one: "asset" },
+  assets: { label: "Equipment", href: "/assets", group: "Maintenance", one: "equipment" },
   locations: { label: "Equipment", href: "/assets", group: "Maintenance", one: "location" },
   parts: { label: "Parts", href: "/parts", group: "Maintenance", one: "part" },
   contacts: { label: "Contacts", href: "/contacts", group: "Maintenance", one: "contact" },
@@ -38,6 +38,8 @@ export function crumbs(pathname: string, role: Role): { label: string; href?: st
   const thing = seg.includes("tasks") ? "PM schedule" : (sec.one ?? "page");
   const label =
     PAGES[last] ??
-    (last === "new" ? (seg[0] === "requests" ? "Report a problem" : `New ${thing}`) : last === "edit" ? `Edit ${thing}` : thing[0].toUpperCase() + thing.slice(1));
-  return [{ label: sec.label, href: sec.href }, { label }];
+    (last === "new" ? (seg[0] === "requests" ? "Report a problem" : `New ${thing}`) : last === "edit" ? `Edit ${thing}` : seg[0] === "assets" && seg.length === 2 ? "Details" : thing[0].toUpperCase() + thing.slice(1));
+  // Locations and checklists are lists of their own, inside another section.
+  const list = PAGES[seg[0]];
+  return [list ? { label: list, href: `/${seg[0]}` } : { label: sec.label, href: sec.href }, { label }];
 }

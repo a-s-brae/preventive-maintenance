@@ -21,7 +21,7 @@ export async function loadReport(range: ReportRange, rate: number | null, now: D
   const from = bs[0] && bs[0].start < range.from ? bs[0].start : range.from;
   const window = { gte: from, lt: range.to };
 
-  const [assets, pmWorkOrders, completed, createdCount, downtimes, partUsages, labor, open] = await Promise.all([
+  const [assets, pmWorkOrders, completed, downtimes, partUsages, labor, open] = await Promise.all([
     db.asset.findMany({
       select: { id: true, name: true, assetTag: true, status: true, removedAt: true, location: { select: { name: true } } },
       orderBy: { name: "asc" },
@@ -31,7 +31,6 @@ export async function loadReport(range: ReportRange, rate: number | null, now: D
       select: { assetId: true, status: true, dueDate: true, dueMeter: true, completedAt: true, meterReading: true, asset: { select: { status: true, removedAt: true } } },
     }),
     db.workOrder.findMany({ where: { status: "COMPLETE", completedAt: window }, select: { assetId: true, type: true, completedAt: true } }),
-    db.workOrder.count({ where: { createdAt: { gte: range.from, lt: range.to } } }),
     db.downtime.findMany({
       where: { startedAt: { lt: range.to }, OR: [{ endedAt: null }, { endedAt: { gte: range.from } }] },
       select: { assetId: true, startedAt: true, endedAt: true },
@@ -92,7 +91,6 @@ export async function loadReport(range: ReportRange, rate: number | null, now: D
     compliance: pmCompliance(pmWorkOrders, range, now),
     reliability: reliability(downtimes, range, now, fleetSize),
     completedCount: completedInRange.length,
-    createdCount,
     openCount: open.length,
     overdueCount: open.filter((w) => w.due.status === "OVERDUE").length,
     laborMinutes: sum((r) => r.laborMinutes),

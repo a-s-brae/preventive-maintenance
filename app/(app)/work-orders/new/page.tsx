@@ -1,5 +1,4 @@
 import { requirePermission } from "@/auth";
-import { db } from "@/lib/db";
 import { saveWorkOrder } from "@/lib/actions";
 import { getAssetTree, getUsers } from "@/lib/queries";
 import { WorkOrderForm } from "@/components/work-order-form";

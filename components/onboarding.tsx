@@ -15,11 +15,11 @@ import { Legend, REQUEST_STEPS, Steps, WORK_ORDER_STEPS, WorkFlow } from "./work
 const ROLE_INTRO: Record<Role, { name: string; text: string }> = {
   ADMIN: {
     name: "an Admin",
-    text: "You set it up and run it: equipment, PM schedules, people, and reviewing the problems people report. You can do the work too.",
+    text: "You set up equipment, PM schedules and people, and review reported problems. You can do the work too.",
   },
   TECH: {
     name: "a Technician",
-    text: "You see all the equipment and work, and you do and record the work: checklists, time, parts and photos.",
+    text: "You do the work and record it: checklists, time, parts and photos.",
   },
   REQUESTER: {
     name: "a Requester",
@@ -42,8 +42,7 @@ function slidesFor(role: Role, user: { id: string; name: string }): Slide[] {
     body: (
       <>
         <p>
-          This is where A.S. Plastech looks after its equipment: planned maintenance comes up on time, problems get reported and fixed, and every job
-          is on record.
+          Planned maintenance comes up on time, problems get fixed, and every job is on record.
         </p>
         <div className="mt-4 flex items-start gap-3 rounded-xl bg-pastel-grey p-4">
           <Avatar name={user.name} seed={user.id} className="size-9 text-xs" />
@@ -54,7 +53,7 @@ function slidesFor(role: Role, user: { id: string; name: string }): Slide[] {
         </div>
         {role === "REQUESTER" && (
           <p className="mt-3 text-sm text-neutral-600">
-            On the maintenance team? An admin can make you a Technician — they&apos;ve been told you&apos;ve joined.
+            On the maintenance team? Ask an admin to make you a Technician.
           </p>
         )}
       </>
@@ -69,7 +68,7 @@ function slidesFor(role: Role, user: { id: string; name: string }): Slide[] {
         body: (
           <ul className="space-y-3">
             <Tip icon="qr" title="Scan the machine's QR code">
-              Point your phone camera at the label on a machine to report a problem with it — the machine is filled in for you.
+              Point your phone camera at the label to report a problem. The machine is filled in for you.
             </Tip>
             <Tip icon="down" title="Say if it has stopped">
               Tick &ldquo;the machine is down&rdquo; when it can&apos;t run. That gets attention fastest.
@@ -84,23 +83,7 @@ function slidesFor(role: Role, user: { id: string; name: string }): Slide[] {
   }
   const flow: Slide = {
     title: "How work flows",
-    body: (
-      <>
-        <WorkFlow />
-        <ul className="mt-4 space-y-1.5 text-sm text-neutral-600">
-          <li>
-            • <strong className="font-medium text-ink">PM schedules</strong> make work orders by themselves when maintenance comes due — by date, by
-            hours or miles, or whichever comes first.
-          </li>
-          <li>
-            • <strong className="font-medium text-ink">Requests</strong>: anyone can report a problem; an admin approves it into a work order.
-          </li>
-          <li>
-            • <strong className="font-medium text-ink">Done</strong> work goes into the machine&apos;s history and the reports.
-          </li>
-        </ul>
-      </>
-    ),
+    body: <WorkFlow />,
   };
   const doing: Slide = { title: "Doing a work order", body: <Steps steps={WORK_ORDER_STEPS} /> };
   const reading: Slide = {
@@ -109,8 +92,7 @@ function slidesFor(role: Role, user: { id: string; name: string }): Slide[] {
       <>
         <Legend />
         <p className="mt-3 text-sm text-neutral-600">
-          Start your day on the <strong className="font-medium text-ink">Dashboard</strong>: <em>Needs attention</em> lists what&apos;s overdue or due
-          this week, most urgent first.
+          Start on the <strong className="font-medium text-ink">Dashboard</strong>: <em>Needs attention</em> lists the most urgent work first.
         </p>
       </>
     ),
@@ -140,8 +122,7 @@ function slidesFor(role: Role, user: { id: string; name: string }): Slide[] {
             ))}
           </ol>
           <p className="mt-4 rounded-xl bg-pastel-blue p-3 text-sm text-neutral-700">
-            A checklist on your dashboard ticks these off as you go. Just exploring? Load the sample equipment from the dashboard to try everything
-            first.
+            Your dashboard has this checklist too. Just exploring? Load the sample equipment there first.
           </p>
         </>
       ),
@@ -261,19 +242,19 @@ export function tourSteps(role: Role): TourStep[] {
       {
         target: '[data-tour="report-big"], [data-tour="report"]',
         title: "Report a problem",
-        body: "Something wrong with equipment? Tell maintenance here: pick the machine, say what's wrong, and whether it has stopped.",
+        body: "Pick the machine, say what's wrong, and whether it has stopped.",
       },
       {
         target: '[data-tour="my-requests"]',
         title: "Follow your requests",
-        body: "Each one shows where it's at: waiting for review, approved (a work order is made), or done.",
+        body: "See where each one is: waiting for review, approved, rejected or done.",
       },
       { target: '[data-tour="bell"]', title: "Notifications", body: "You're told here when a request is approved, turned down, or the work is done." },
-      { target: nav, title: "Your pages", body: "Home and My requests — in the sidebar, or behind this button on a phone. That's all you need." },
+      { target: nav, title: "Your pages", body: "Home and My requests. On a phone, the menu button opens them." },
       {
         target: '[data-tour="help"]',
         title: "Help is here",
-        body: "How it all works, including reporting from your phone by scanning a machine's QR code. You can replay this tour from there.",
+        body: "How everything works. You can replay this tour from there.",
       },
     ];
   }
@@ -283,29 +264,29 @@ export function tourSteps(role: Role): TourStep[] {
           {
             target: '[data-tour="setup"]',
             title: "Set it up",
-            body: "Your steps to get going: locations, equipment, PM schedules and your team. They tick off as you go.",
+            body: "Follow these steps to get going. They tick off as you go.",
           },
         ]
       : []),
     {
       target: '[data-tour="tiles"]',
       title: "Your day at a glance",
-      body: "What's overdue, due this week, and assigned to you. Click a tile to open that list.",
+      body: "Click a tile to open that list.",
     },
     {
       target: '[data-tour="attention"]',
       title: "Start here",
-      body: "Work that's overdue or due this week, most urgent first. Open one to do it.",
+      body: "Most urgent work first. Open one to do it.",
     },
     {
       target: nav,
       title: "Find your way",
-      body: "Work orders, Requests, PM schedules, Equipment, Parts and Contacts — in the sidebar, or behind this button on a phone. Red and amber numbers flag what needs attention.",
+      body: "All your pages. On a phone, the menu button opens them. Red and amber numbers show what needs attention.",
     },
     {
       target: '[data-tour="quick"]',
       title: "Favorites and recent",
-      body: "Star any page (☆ at the top) to keep it here, filters and all. Recently lists the work orders and machines you opened.",
+      body: "Star any page (☆ at the top) to keep it here, filters and all. Recent lists the work orders and machines you opened.",
     },
     {
       target: '[data-tour="new"]',
@@ -325,14 +306,9 @@ export function tourSteps(role: Role): TourStep[] {
           : "You're told here when work is assigned to you or a PM comes due for you.",
     },
     {
-      target: '[data-tour="activity"]',
-      title: "Team activity",
-      body: "Your latest notifications and what the team has done lately. Hide it with the panel button at the top right.",
-    },
-    {
       target: '[data-tour="help"]',
       title: "Help is here",
-      body: "The guide explains everything — PM schedules, due dates, requests, downtime, parts and reports. Replay this tour from there.",
+      body: "The guide explains everything. You can replay this tour from there.",
     },
   ];
 }

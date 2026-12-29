@@ -6,7 +6,6 @@
 // on top. Every chart can be read without hovering: line charts have a table
 // view, columns carry their value on the cap.
 
-import Link from "@/components/link";
 import { useRef, useState } from "react";
 
 export interface LineSeries {
@@ -254,77 +253,6 @@ export function LineChart({ labels, titles, series, label }: { labels: string[];
           ))}
         </div>
       </div>
-    </div>
-  );
-}
-
-/** Columns for a few named things, value on each cap; hover or focus shows the full name. */
-export function Columns({
-  rows,
-  color,
-  emptyText,
-}: {
-  rows: { key: string; label: string; href?: string; value: number; display: string }[];
-  color: string;
-  emptyText: string;
-}) {
-  const [active, setActive] = useState<string | null>(null);
-  const top = Math.max(0, ...rows.map((r) => r.value));
-  if (top <= 0) return <p className="py-10 text-center text-sm text-neutral-500">{emptyText}</p>;
-  return (
-    <div>
-      {/* Top padding leaves room for the tallest column's value. */}
-      <ul className="flex h-48 gap-2 border-b border-neutral-300 pt-6">
-        {rows.map((r) => {
-          const pct = (r.value / top) * 100;
-          const events = {
-            onPointerEnter: () => setActive(r.key),
-            onPointerLeave: () => setActive(null),
-            onFocus: () => setActive(r.key),
-            onBlur: () => setActive(null),
-          };
-          const content = (
-            <>
-              <span
-                className={`absolute bottom-0 left-1/2 w-full max-w-6 -translate-x-1/2 rounded-t transition-opacity ${active && active !== r.key ? "opacity-50" : ""}`}
-                style={{ height: `${pct}%`, minHeight: 2, background: color }}
-              />
-              <span className="absolute left-1/2 -translate-x-1/2 text-xs font-medium whitespace-nowrap text-ink tabular-nums" style={{ bottom: `calc(${pct}% + 4px)` }}>
-                {r.display}
-              </span>
-              {active === r.key && (
-                <span
-                  className="pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 rounded-lg bg-white px-2.5 py-1.5 text-xs whitespace-nowrap shadow-lg ring-1 ring-neutral-200"
-                  style={{ bottom: `calc(${pct}% + 24px)` }}
-                >
-                  <span className="font-semibold text-ink">{r.display}</span> <span className="text-neutral-500">{r.label}</span>
-                </span>
-              )}
-            </>
-          );
-          const cls = "relative block h-full rounded-t outline-none focus-visible:ring-2 focus-visible:ring-accent-300";
-          return (
-            <li key={r.key} className="min-w-0 flex-1">
-              {r.href ? (
-                <Link href={r.href} className={cls} aria-label={`${r.label}: ${r.display}`} {...events}>
-                  {content}
-                </Link>
-              ) : (
-                <div className={cls} tabIndex={0} aria-label={`${r.label}: ${r.display}`} {...events}>
-                  {content}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <ul className="mt-2 flex gap-2 text-xs text-neutral-500" aria-hidden="true">
-        {rows.map((r) => (
-          <li key={r.key} className="min-w-0 flex-1 truncate text-center" title={r.label}>
-            {r.label}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

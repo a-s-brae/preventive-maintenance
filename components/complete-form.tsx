@@ -129,16 +129,13 @@ export function CompleteForm({
       {canFollowUp && flagged.size > 0 && (
         <label className="flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-200">
           <input type="checkbox" name="followUp" defaultChecked className="mt-0.5 size-4" />
-          <span>
-            Create a follow-up repair work order for the {flagged.size === 1 ? "problem" : `${flagged.size} problems`} found
-            <span className="block text-xs text-red-800">Failed checks and readings outside their limits are listed in it.</span>
-          </span>
+          <span>Create a repair work order for the {flagged.size === 1 ? "problem" : `${flagged.size} problems`} found</span>
         </label>
       )}
       {assetDown && (
         <label className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900 ring-1 ring-emerald-200">
           <input type="checkbox" name="assetUp" defaultChecked className="size-4" />
-          The asset is back up and running (ends the downtime)
+          Equipment is running again (ends the downtime)
         </label>
       )}
       <SubmitButton>Mark complete</SubmitButton>

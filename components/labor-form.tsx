@@ -12,7 +12,7 @@ export function AddLaborForm({ action }: { action: Action }) {
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} className="text-sm text-accent-700 hover:underline">
-        + Log time manually
+        + Add time
       </button>
     );
   }

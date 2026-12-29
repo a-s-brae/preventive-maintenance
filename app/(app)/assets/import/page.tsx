@@ -7,7 +7,7 @@ export default async function ImportAssetsPage() {
   await requirePermission("manage");
   return (
     <>
-      <PageHeader title="Import assets" />
+      <PageHeader title="Import equipment" />
       <div className="grid gap-6 @4xl:grid-cols-3">
         <div className="@4xl:col-span-2">
           <Card>
@@ -17,11 +17,11 @@ export default async function ImportAssetsPage() {
         <Card title="How it works">
           <ol className="list-decimal space-y-2 pl-5 text-sm text-neutral-700">
             <li>
-              Start from the <a href="/assets/import/template" className="link">template</a>, or <a href="/assets/export" className="link">export your assets</a> and edit
+              Start from the <a href="/assets/import/template" className="link">template</a>, or <a href="/assets/export" className="link">export your equipment</a> and edit
               that file in Excel.
             </li>
             <li>
-              One row per asset. Only <strong>Name</strong> is required. Other columns: Asset tag, Category, Location, Parent asset, Manufacturer,
+              One row per machine. Only <strong>Name</strong> is required. Other columns: Asset tag, Category, Location, Parent asset, Manufacturer,
               Model, Serial number, Status, Meter, Meter unit, Notes.
             </li>
             <li>
@@ -29,8 +29,8 @@ export default async function ImportAssetsPage() {
               created.
             </li>
             <li>
-              Rows whose <strong>asset tag</strong> (or, without tags, name) matches an existing asset update it; the rest are added.
-              <strong> Parent asset</strong> is another asset’s tag or name, in the system or in the same file.
+              A row with the same <strong>asset tag</strong> (or name, if it has no tag) as existing equipment updates it. The rest are added.
+              <strong> Parent asset</strong> is the tag or name of the machine it belongs to, in the system or in the same file.
             </li>
             <li>Save as CSV, pick it here and check the preview. Nothing changes until you click Import.</li>
           </ol>

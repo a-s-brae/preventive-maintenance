@@ -33,8 +33,7 @@ export default async function PeoplePage({
     <>
       <PageHeader title="People" />
       <p className="-mt-3 mb-6 max-w-3xl text-sm text-neutral-600">
-        Everyone who can sign in appears here, each with their own password. New people start as <strong>Requesters</strong> —
-        make maintenance staff Technicians, and supervisors Admins. Open a person to change them or set their password.
+        New people start as <strong>Requesters</strong>. Open a person to change their role or password.
       </p>
       {(sp.added || sp.invited || sp.passwordSet) && (
         <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 ring-1 ring-emerald-200">
@@ -101,16 +100,14 @@ export default async function PeoplePage({
         <Card title="Daily email">
           <div className="space-y-3 text-sm">
             <p className="text-neutral-600">
-              Each weekday morning, technicians and admins with <em>Daily email</em> on get their overdue and due-soon work orders;
-              admins also get a summary (overdue, equipment down, requests waiting, low stock). Nobody gets an email when there&apos;s
-              nothing to report.
+              Sent weekday mornings to technicians and admins with <em>Daily email</em> on: their overdue and due-soon work. Admins also get
+              a summary. No email when there&apos;s nothing to report.
             </p>
             {emailConfigured() ? (
               <p className="text-emerald-800">✓ Email is set up.</p>
             ) : (
               <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900 ring-1 ring-amber-200">
-                Email isn&apos;t set up on this computer, so nothing is sent. It works once the system is hosted with an email
-                service (see the README). You can still preview what people would get.
+                Email isn&apos;t set up, so nothing is sent (see the README). You can still preview it.
               </p>
             )}
             {sp.sent !== undefined && (

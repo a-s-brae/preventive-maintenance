@@ -22,7 +22,7 @@ export default async function ContactsPage() {
       </PageHeader>
       {contacts.length === 0 ? (
         <Card>
-          <Empty>No contacts yet. {manage ? "Add who to call for the building: electrician, utilities, alarm company…" : "An admin can add who to call for the building."}</Empty>
+          <Empty>No contacts yet. {manage ? "Add your electrician, utilities, alarm company…" : "An admin can add them."}</Empty>
         </Card>
       ) : (
         <div className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">

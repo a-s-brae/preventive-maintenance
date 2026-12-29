@@ -29,7 +29,7 @@ export function can(role: Role | null | undefined, permission: Permission): bool
 export const ROLE_LABEL: Record<Role, string> = { ADMIN: "Admin", TECH: "Technician", REQUESTER: "Requester" };
 
 export const ROLE_HELP: Record<Role, string> = {
-  ADMIN: "Everything, including setup (assets, PM schedules, parts list), reviewing requests and managing people.",
+  ADMIN: "Everything, including setup (equipment, PM schedules, parts list), reviewing requests and managing people.",
   TECH: "Sees everything; creates and completes work orders, logs time and parts, marks equipment down and up.",
   REQUESTER: "Reports problems and follows their own requests.",
 };

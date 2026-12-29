@@ -19,14 +19,12 @@ export default async function AttachDocumentsPage() {
           <ol className="list-decimal space-y-2 pl-5 text-sm text-neutral-700">
             <li>Add the equipment first.</li>
             <li>
-              Make one folder with a <strong>subfolder for each machine</strong>, named exactly like the machine or its asset tag, and put its
-              documents inside.
+              Make one folder with a <strong>subfolder for each machine</strong>, named exactly like the machine or its asset tag.
             </li>
             <li>PDFs, photos and Word documents (.docx), up to 40 MB each.</li>
             <li>Pick the folder and check where each file goes. Nothing is attached until you click Attach.</li>
-            <li>Files a machine already has are skipped, so you can pick the same folder again.</li>
+            <li>Files a machine already has are skipped.</li>
           </ol>
-          <p className="mt-3 text-sm text-neutral-700">Everything lands on the machine’s Files tab.</p>
         </Card>
       </div>
     </>

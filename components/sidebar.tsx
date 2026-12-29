@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "@/components/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Avatar } from "./avatar";
 import { Logo } from "./logo";
 import { Icon, type IconName } from "./icons";
@@ -11,87 +11,42 @@ export type Counts = { overdue: number; mine: number; pendingRequests: number; l
 export type PageLink = { href: string; title: string };
 
 type Badge = { count: number; tone: "red" | "amber"; title: string };
-type SubLink = { label: string; href: string; active: (path: string, view: string | null) => boolean };
-type NavItem = { href: string; label: string; icon: IconName; badge?: Badge; paths?: string[]; children?: SubLink[] };
+type NavItem = { href: string; label: string; icon: IconName; badge?: Badge; paths?: string[] };
 
-export function navGroups(counts: Counts, role: Role): { title: string; items: NavItem[] }[] {
+export function navGroups(counts: Counts, role: Role): NavItem[][] {
   if (role === "REQUESTER") {
     return [
-      {
-        title: "Maintenance",
-        items: [
-          { href: "/", label: "Home", icon: "home" },
-          { href: "/requests", label: "My requests", icon: "inbox" },
-        ],
-      },
+      [
+        { href: "/", label: "Home", icon: "home" },
+        { href: "/requests", label: "My requests", icon: "inbox" },
+      ],
     ];
   }
   return [
-    {
-      title: "Overview",
-      items: [
-        { href: "/", label: "Dashboard", icon: "pie" },
-        { href: "/reports", label: "Reports", icon: "chart" },
-      ],
-    },
-    {
-      title: "Maintenance",
-      items: [
-        {
-          href: "/work-orders",
-          label: "Work orders",
-          icon: "clipboard",
-          badge: { count: counts.overdue, tone: "red", title: "overdue" },
-          paths: ["/work-orders", "/history"],
-          children: [
-            { label: "Open", href: "/work-orders", active: (p, v) => p === "/work-orders" && (!v || v === "open") },
-            { label: "Assigned to me", href: "/work-orders?view=mine", active: (p, v) => p === "/work-orders" && v === "mine" },
-            { label: "Calendar", href: "/work-orders/calendar", active: (p) => p === "/work-orders/calendar" },
-            { label: "Completed", href: "/work-orders?view=complete", active: (p, v) => (p === "/work-orders" && v === "complete") || p === "/history" },
-          ],
-        },
-        { href: "/requests", label: "Requests", icon: "inbox", badge: { count: counts.pendingRequests, tone: "amber", title: "waiting for review" } },
-        {
-          href: "/pm",
-          label: "PM schedules",
-          icon: "repeat",
-          paths: ["/pm", "/tasks", "/checklists"],
-          // Checklist templates are set up by admins.
-          children:
-            role === "ADMIN"
-              ? [
-                  { label: "Schedules", href: "/pm", active: (p) => p === "/pm" || p.startsWith("/tasks/") },
-                  { label: "Checklists", href: "/checklists", active: (p) => p.startsWith("/checklists") },
-                ]
-              : undefined,
-        },
-        {
-          href: "/assets",
-          label: "Equipment",
-          icon: "cube",
-          paths: ["/assets", "/locations"],
-          children: [
-            { label: "Assets", href: "/assets", active: (p) => p.startsWith("/assets") },
-            { label: "Locations", href: "/locations", active: (p) => p.startsWith("/locations") },
-          ],
-        },
-        { href: "/parts", label: "Parts", icon: "box", badge: { count: counts.lowStock, tone: "amber", title: "low or out of stock" } },
-        { href: "/contacts", label: "Contacts", icon: "phone" },
-      ],
-    },
-    ...(role === "ADMIN" ? [{ title: "Admin", items: [{ href: "/people", label: "People", icon: "users" as const }] }] : []),
+    [
+      { href: "/", label: "Dashboard", icon: "pie" },
+      { href: "/work-orders", label: "Work orders", icon: "clipboard", badge: { count: counts.overdue, tone: "red", title: "overdue" }, paths: ["/work-orders", "/history"] },
+      { href: "/requests", label: "Requests", icon: "inbox", badge: { count: counts.pendingRequests, tone: "amber", title: "waiting for review" } },
+      { href: "/pm", label: "PM schedules", icon: "repeat", paths: ["/pm", "/tasks", "/checklists"] },
+      { href: "/assets", label: "Equipment", icon: "cube", paths: ["/assets", "/locations"] },
+      { href: "/parts", label: "Parts", icon: "box", badge: { count: counts.lowStock, tone: "amber", title: "low or out of stock" } },
+      { href: "/contacts", label: "Contacts", icon: "phone" },
+    ],
+    [
+      { href: "/reports", label: "Reports", icon: "chart" },
+      ...(role === "ADMIN" ? [{ href: "/people", label: "People", icon: "users" as const }] : []),
+    ],
   ];
 }
 
 const inSection = (item: NavItem, path: string) =>
   item.href === "/" ? path === "/" : (item.paths ?? [item.href]).some((p) => path === p || path.startsWith(`${p}/`));
 
-/** The left sidebar: favourites and recent pages on top, then the sections, with you at the bottom. */
+/** The left sidebar: the sections, then favourites and recent pages, with you at the bottom. */
 export function Sidebar({
   role,
   counts,
   pathname,
-  view,
   favorites,
   recent,
   user,
@@ -101,8 +56,6 @@ export function Sidebar({
   role: Role;
   counts: Counts;
   pathname: string;
-  /** The ?view= of the page, to pick the right work order view. */
-  view: string | null;
   favorites: PageLink[];
   recent: PageLink[];
   user: { id: string; name: string; email: string };
@@ -111,19 +64,6 @@ export function Sidebar({
   onClose?: () => void;
 }) {
   const groups = navGroups(counts, role);
-  const current = groups.flatMap((g) => g.items).find((i) => inSection(i, pathname));
-  const currentHref = current?.children ? current.href : null;
-  // Sections with sub-pages open by themselves when you go into them; the chevron opens or closes any.
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(currentHref ? [currentHref] : []));
-  useEffect(() => {
-    if (currentHref) setExpanded((s) => (s.has(currentHref) ? s : new Set(s).add(currentHref)));
-  }, [currentHref]);
-  const toggle = (href: string) =>
-    setExpanded((s) => {
-      const next = new Set(s);
-      if (!next.delete(href)) next.add(href);
-      return next;
-    });
 
   return (
     <div className="flex h-full flex-col">
@@ -140,77 +80,39 @@ export function Sidebar({
       </div>
 
       <nav className="flex-1 space-y-5 overflow-y-auto px-4 pb-4" aria-label="Main">
-        {role !== "REQUESTER" && <QuickLinks favorites={favorites} recent={recent} />}
         <div className="space-y-5" data-tour="nav">
-          {groups.map((group) => (
-            <div key={group.title}>
-              <div className="mb-1 px-2 text-sm text-neutral-500">{group.title}</div>
-              <ul className="space-y-0.5">
-                {group.items.map((item) => {
-                  const here = inSection(item, pathname);
-                  const open = !!item.children && expanded.has(item.href);
-                  const childHere = here && item.children?.some((c) => c.active(pathname, view));
-                  return (
-                    <li key={item.href}>
-                      <div className={`flex items-center rounded-lg ${here && !childHere ? "bg-accent-100 text-accent-800" : "text-ink hover:bg-neutral-50"}`}>
-                        {item.children ? (
-                          <button
-                            type="button"
-                            onClick={() => toggle(item.href)}
-                            aria-expanded={open}
-                            aria-label={`${open ? "Hide" : "Show"} ${item.label} pages`}
-                            className="flex h-8 w-6 shrink-0 items-center justify-center rounded-l-lg text-neutral-400 hover:text-ink"
-                          >
-                            <Icon name="chevronRight" className={`size-3.5 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
-                          </button>
-                        ) : (
-                          <span className="w-6 shrink-0" />
-                        )}
-                        <Link
-                          href={item.href}
-                          aria-current={here && !childHere ? "page" : undefined}
-                          onClick={() => item.children && !open && toggle(item.href)}
-                          className={`flex min-w-0 flex-1 items-center gap-2 py-1.5 pr-2 text-sm ${here ? "font-medium" : ""}`}
+          {groups.map((items) => (
+            <ul key={items[0].href} className="space-y-0.5">
+              {items.map((item) => {
+                const here = inSection(item, pathname);
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      aria-current={here ? "page" : undefined}
+                      className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm ${here ? "bg-accent-100 font-medium text-accent-800" : "text-ink hover:bg-neutral-50"}`}
+                    >
+                      <Icon name={item.icon} />
+                      <span className="flex-1 truncate">{item.label}</span>
+                      {item.badge && item.badge.count > 0 && (
+                        <span
+                          title={`${item.badge.count} ${item.badge.title}`}
+                          className={`min-w-5 rounded-md px-1.5 text-center text-xs leading-5 font-medium ${
+                            item.badge.tone === "red" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"
+                          }`}
                         >
-                          <Icon name={item.icon} />
-                          <span className="flex-1 truncate">{item.label}</span>
-                          {item.badge && item.badge.count > 0 && (
-                            <span
-                              title={`${item.badge.count} ${item.badge.title}`}
-                              className={`min-w-5 rounded-md px-1.5 text-center text-xs leading-5 font-medium ${
-                                item.badge.tone === "red" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"
-                              }`}
-                            >
-                              {item.badge.count}
-                            </span>
-                          )}
-                        </Link>
-                      </div>
-                      {open && (
-                        <ul className="mt-0.5 space-y-0.5">
-                          {item.children!.map((c) => {
-                            const active = here && c.active(pathname, view);
-                            return (
-                              <li key={c.label}>
-                                <Link
-                                  href={c.href}
-                                  aria-current={active ? "page" : undefined}
-                                  className={`block rounded-lg py-1.5 pr-2 pl-[3.25rem] text-sm ${active ? "bg-accent-100 text-accent-800" : "text-ink hover:bg-neutral-50"}`}
-                                >
-                                  {c.label}
-                                </Link>
-                              </li>
-                            );
-                          })}
-                        </ul>
+                          {item.badge.count}
+                          <span className="sr-only"> {item.badge.title}</span>
+                        </span>
                       )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           ))}
         </div>
+        {role !== "REQUESTER" && <QuickLinks favorites={favorites} recent={recent} />}
       </nav>
 
       <div className="flex items-center gap-2 border-t border-neutral-200/70 px-5 py-4">
@@ -231,12 +133,12 @@ export function Sidebar({
   );
 }
 
-/** "Favorites · Recently": pages you starred, and the records you opened last. */
+/** "Favorites · Recent": pages you starred, and the records you opened last. */
 function QuickLinks({ favorites, recent }: { favorites: PageLink[]; recent: PageLink[] }) {
   const [tab, setTab] = useState<"favorites" | "recent">("favorites");
   const list = tab === "favorites" ? favorites : recent;
   return (
-    <div data-tour="quick">
+    <div data-tour="quick" className="border-t border-neutral-200/70 pt-4">
       <div className="mb-1 flex gap-4 px-2 text-sm" role="tablist" aria-label="Quick links">
         {(["favorites", "recent"] as const).map((t) => (
           <button
@@ -247,7 +149,7 @@ function QuickLinks({ favorites, recent }: { favorites: PageLink[]; recent: Page
             onClick={() => setTab(t)}
             className={tab === t ? "text-ink" : "text-neutral-500 hover:text-ink"}
           >
-            {t === "favorites" ? "Favorites" : "Recently"}
+            {t === "favorites" ? "Favorites" : "Recent"}
           </button>
         ))}
       </div>

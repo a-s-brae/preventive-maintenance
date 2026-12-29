@@ -3,7 +3,6 @@ import Link from "@/components/link";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { can } from "@/lib/permissions";
-import { formatNumber } from "@/lib/forms";
 import { getLocationTree } from "@/lib/queries";
 import { compareDue, computeDue } from "@/lib/schedule";
 import { descendantIds, flattenTree } from "@/lib/tree";
@@ -64,7 +63,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
             { label: "Print QR labels", href: `/print/labels${location ? `?location=${location}` : ""}`, newTab: true },
           ]}
         />
-        {can(me.role, "manage") && <ButtonLink href={`/assets/new${location ? `?locationId=${location}` : ""}`}>+ Asset</ButtonLink>}
+        {can(me.role, "manage") && <ButtonLink href={`/assets/new${location ? `?locationId=${location}` : ""}`}>+ Equipment</ButtonLink>}
       </PageHeader>
       <EquipmentTabs active="assets" />
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -107,13 +106,9 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
             <table className="table">
               <thead>
                 <tr>
-                  <th>Asset</th>
-                  <th>Running?</th>
-                  <th>PM status</th>
-                  <th>Tag</th>
-                  <th>Location</th>
-                  <th>Meter</th>
-                  <th>Open WOs</th>
+                  <th>Equipment</th>
+                  <th>Maintenance</th>
+                  <th>Open work</th>
                 </tr>
               </thead>
               <tbody>
@@ -128,11 +123,17 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
                             <Link href={`/assets/${a.id}`} className="link">
                               {a.name}
                             </Link>
-                            {a.category && <div className="text-xs text-neutral-500">{a.category}</div>}
+                            {a.status !== "RETIRED" && a.downtimes.length > 0 && (
+                              <span className="ml-2">
+                                <DownBadge />
+                              </span>
+                            )}
+                            {(a.location || a.assetTag) && (
+                              <div className="mt-0.5 text-xs text-neutral-500">{[a.location?.name, a.assetTag].filter(Boolean).join(" · ")}</div>
+                            )}
                           </div>
                         </div>
                       </td>
-                      <td>{a.status === "RETIRED" ? "—" : a.downtimes.length ? <DownBadge /> : <span className="text-xs text-emerald-700">Running</span>}</td>
                       <td>
                         {a.status !== "ACTIVE" ? (
                           <span className="text-xs text-neutral-500">{ASSET_STATUS_LABEL[a.status]}</span>
@@ -140,18 +141,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
                           <StatusBadge status={worst?.status ?? "NO_SCHEDULE"} />
                         )}
                       </td>
-                      <td className="text-neutral-600">{a.assetTag ?? "—"}</td>
-                      <td className="text-neutral-600">
-                        {a.location ? (
-                          <Link href={`/locations/${a.location.id}`} className="hover:underline">
-                            {a.location.name}
-                          </Link>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td className="text-neutral-600 tabular-nums">{a.meterUnit ? `${formatNumber(a.currentMeter)} ${a.meterUnit}` : "—"}</td>
-                      <td className="tabular-nums">{(a.status !== "RETIRED" && a._count.workOrders) || "—"}</td>
+                      <td className="tabular-nums">{(a.status !== "RETIRED" && a._count.workOrders) || ""}</td>
                     </tr>
                   );
                 })}
@@ -160,7 +150,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
           </div>
         )}
         <p className="mt-3 text-xs text-neutral-500">
-          {rows.length} asset{rows.length === 1 ? "" : "s"}
+          {rows.length} {rows.length === 1 ? "machine" : "machines"}
         </p>
       </Card>
     </>

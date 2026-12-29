@@ -17,11 +17,11 @@ export default async function ImportContactsPage() {
         <Card title="How it works">
           <ol className="list-decimal space-y-2 pl-5 text-sm text-neutral-700">
             <li>
-              One row per contact, with these columns: <strong>Service</strong>, <strong>Name</strong> and <strong>Phone numbers</strong>, and if you like Contact
-              person, Address and Notes.
+              One row per contact. Columns: <strong>Service</strong>, <strong>Name</strong> and <strong>Phone numbers</strong>. Optional: Contact person, Address
+              and Notes.
             </li>
             <li>
-              For several numbers, separate them with a semicolon: <em>Cell: (717) 555-0100; Office: (717) 555-0101</em>.
+              Separate several numbers with a semicolon: <em>Cell: (717) 555-0100; Office: (717) 555-0101</em>.
             </li>
             <li>A row with the same service and name as an existing contact updates it; the rest are added.</li>
             <li>Save as CSV, pick it here and check the preview. Nothing changes until you click Import.</li>

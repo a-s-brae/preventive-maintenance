@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addInterval, compareDue, computeDue, describeInterval, fixedOccurrence, nextFixedCycle, type ScheduleInput } from "./schedule";
+import { addInterval, compareDue, computeDue, describeInterval, dueLabel, fixedOccurrence, nextFixedCycle, type ScheduleInput } from "./schedule";
 
 const d = (s: string) => new Date(`${s}T12:00:00Z`);
 
@@ -153,4 +153,19 @@ it("describes intervals", () => {
   expect(describeInterval({ calendarEvery: 1, calendarUnit: "MONTH", usageEvery: null, scheduleBasis: "FIXED" }, null)).toBe(
     "every month (fixed)",
   );
+});
+
+it("says when something is due in a few words", () => {
+  const p = { date: d("2026-03-01"), daysLeft: 3 as number | null, meter: null as number | null, meterLeft: null as number | null, meterUnit: "hours" };
+  expect(dueLabel(p)).toBe("In 3 days");
+  expect(dueLabel({ ...p, daysLeft: 0 })).toBe("Today");
+  expect(dueLabel({ ...p, daysLeft: -1 })).toBe("1 day late");
+  expect(dueLabel({ ...p, daysLeft: 15 })).toBe("Mar 1, 2026");
+  expect(dueLabel({ ...p, meter: 250 })).toBe("In 3 days or at 250 hours");
+  expect(dueLabel({ ...p, meter: 250, meterLeft: 40 })).toBe("In 3 days or 40 hours left");
+  // Past one limit: that's the news, whatever the other says.
+  expect(dueLabel({ ...p, meter: 250, meterLeft: -20 })).toBe("20 hours over");
+  expect(dueLabel({ ...p, daysLeft: -9, meter: 250, meterLeft: 40 })).toBe("9 days late");
+  expect(dueLabel({ ...p, meter: 250, meterLeft: 0 })).toBe("At its 250 hours limit");
+  expect(dueLabel({ ...p, date: null, daysLeft: null })).toBe("No due date");
 });

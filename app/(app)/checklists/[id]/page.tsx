@@ -45,7 +45,7 @@ export default async function TemplatePage({ params, searchParams }: { params: P
         </div>
         <Card title="Used by">
           {template.tasks.length === 0 ? (
-            <p className="text-sm text-neutral-500">No PM schedules yet. Pick this template in a PM schedule’s checklist section.</p>
+            <p className="text-sm text-neutral-500">Not used yet. Pick it in a PM schedule’s checklist section.</p>
           ) : (
             <ul className="space-y-2 text-sm">
               {template.tasks.map((t) => (

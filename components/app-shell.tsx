@@ -13,7 +13,7 @@ const DEFAULT_FAVORITES: PageLink[] = [
   { href: "/work-orders?view=mine", title: "Assigned to me" },
   { href: "/work-orders?due=overdue", title: "Overdue work" },
 ];
-/** Record pages that go in "Recently". */
+/** Record pages that go in "Recent". */
 const RECORD = /^\/(work-orders|assets|parts|requests|locations|tasks|checklists)\/(?!new$|import$|documents$|calendar$|export$)[^/]+$/;
 
 // Favourites and recent pages are a per-browser convenience; storage may be blocked.
@@ -35,9 +35,6 @@ function writeList(key: string, list: PageLink[]) {
 function remember(name: string, open: boolean) {
   document.cookie = `${name}=${open ? "open" : "closed"}; path=/; max-age=31536000; samesite=lax`;
 }
-
-/** Below this width the activity panel stays closed unless you open it. */
-const RAIL_AUTO = "min-[1440px]:block";
 
 /** The page's name: its heading, plus (for favourites) the tab and filters that are on. */
 function pageTitle(withFilters: boolean): string | null {
@@ -68,8 +65,8 @@ export function AppShell({
   /** The right-hand panel (staff only). */
   rail?: React.ReactNode;
   initialSidebar: boolean;
-  /** "auto": shown on wide screens only. */
-  initialRail: "auto" | "open" | "closed";
+  /** Closed until you open it. */
+  initialRail: boolean;
   /** They haven't had the welcome (and tour) for their role yet. */
   welcome: boolean;
   children: React.ReactNode;
@@ -81,17 +78,7 @@ export function AppShell({
 
   const [drawer, setDrawer] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(initialSidebar);
-  const [railMode, setRailMode] = useState(initialRail);
-  // "auto" shows the panel on wide screens only (where it leaves the page enough room).
-  const [wide, setWide] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1440px)");
-    const update = () => setWide(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
-  const railShown = railMode === "open" || (railMode === "auto" && wide);
+  const [railShown, setRailShown] = useState(initialRail);
   const [favorites, setFavorites] = useState<PageLink[]>(DEFAULT_FAVORITES);
   const [recent, setRecent] = useState<PageLink[]>([]);
 
@@ -165,7 +152,6 @@ export function AppShell({
       role={role}
       counts={counts}
       pathname={pathname}
-      view={params.get("view")}
       favorites={favorites}
       recent={recent}
       user={user}
@@ -232,7 +218,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => {
-                  setRailMode(railShown ? "closed" : "open");
+                  setRailShown(!railShown);
                   remember("pm-rail", !railShown);
                 }}
                 aria-label={railShown ? "Hide activity panel" : "Show activity panel"}
@@ -252,11 +238,10 @@ export function AppShell({
         </main>
       </div>
 
-      {rail && railMode !== "closed" && (
+      {rail && railShown && (
         <aside
           aria-label="Notifications and activity"
-          data-tour="activity"
-          className={`sticky top-0 hidden h-screen w-[280px] shrink-0 overflow-y-auto border-l border-neutral-200/70 bg-white print:hidden ${railMode === "open" ? "xl:block" : RAIL_AUTO}`}
+          className="sticky top-0 hidden h-screen w-[280px] shrink-0 overflow-y-auto border-l border-neutral-200/70 bg-white xl:block print:hidden"
         >
           {rail}
         </aside>
@@ -302,6 +287,8 @@ export function AppShell({
 
 function Breadcrumb({ pathname, role }: { pathname: string; role: Role }) {
   const items = crumbs(pathname, role);
+  // A trail is for finding the way back: a section's own page has its name right below.
+  if (!items.slice(0, -1).some((c) => c.href)) return null;
   return (
     <nav aria-label="Breadcrumb" className="ml-1 min-w-0 text-sm">
       <ol className="flex items-center gap-2">
@@ -398,14 +385,14 @@ function NewMenu({ admin }: { admin: boolean }) {
     { href: "/requests/new", label: "Report a problem" },
     ...(admin
       ? [
-          { href: "/assets/new", label: "Equipment (asset)" },
+          { href: "/assets/new", label: "Equipment" },
           { href: "/parts/new", label: "Part" },
         ]
       : []),
   ];
   return (
     <div ref={ref} className="relative" data-tour="new">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="New" className="btn-primary h-8 gap-1 px-2 max-md:h-11 max-md:min-w-11 sm:px-3 pointer-coarse:h-11 pointer-coarse:min-w-11">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="New" className="btn-secondary h-8 gap-1 px-2 max-md:h-11 max-md:min-w-11 sm:px-3 pointer-coarse:h-11 pointer-coarse:min-w-11">
         <Icon name="plus" className="size-4" />
         <span className="hidden sm:inline">New</span>
       </button>

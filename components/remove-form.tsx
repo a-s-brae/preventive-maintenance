@@ -30,7 +30,7 @@ export function RemoveForm({ action, below }: { action: Action; /** Equipment un
           <input ref={when} name="removedAt" type="date" required defaultValue={toDateInput(new Date())} className="input" />
         </Field>
       </div>
-      <Field label="Note" hint="Anything worth keeping, e.g. who bought it">
+      <Field label="Note" hint="E.g. who bought it">
         <textarea name="note" rows={2} maxLength={1000} className="input" />
       </Field>
       {below.length > 0 && (

@@ -13,10 +13,10 @@ export function ContactForm({ action, contact, services }: { action: Action; con
         <Field label="Service *">
           <input name="service" required maxLength={200} list="services" defaultValue={contact?.service} className="input" placeholder="e.g. Electrician, Water company" />
         </Field>
-        <Field label="Name *" hint="The company, or the person if there’s no company">
+        <Field label="Name *" hint="Company, or person if there’s no company">
           <input name="name" required maxLength={200} defaultValue={contact?.name} className="input" />
         </Field>
-        <Field label="Contact person" hint="Who to ask for">
+        <Field label="Contact person">
           <input name="person" defaultValue={contact?.person ?? ""} className="input" />
         </Field>
         <Field label="Address">
@@ -28,7 +28,7 @@ export function ContactForm({ action, contact, services }: { action: Action; con
           <option key={s} value={s} />
         ))}
       </datalist>
-      <Field label="Phone numbers *" hint="One per line. Add a label in front if there’s more than one.">
+      <Field label="Phone numbers *" hint="One per line. The label in front is optional.">
         <textarea name="phones" required rows={3} maxLength={500} defaultValue={contact?.phones} className="input" placeholder={"Office: (717) 555-0100\nAfter hours: (717) 555-0101"} />
       </Field>
       <Field label="Notes">

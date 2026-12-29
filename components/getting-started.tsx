@@ -46,7 +46,7 @@ export function SetupCard({ steps }: { steps: SetupStep[] }) {
             Set up PM System
           </h2>
           <p className="mt-0.5 text-xs text-neutral-500">
-            {p.done} of {p.total} done — these tick off by themselves as you go.
+            {p.done} of {p.total} done
           </p>
         </div>
         <Hide label="Hide for now" />
@@ -92,8 +92,7 @@ export function SetupCard({ steps }: { steps: SetupStep[] }) {
       <p className="mt-2 flex items-start gap-2 text-xs text-neutral-600">
         <Icon name="qr" className="mt-px size-4 text-neutral-500" />
         <span>
-          Then print QR labels for your machines (Equipment → More → Print QR labels): anyone can scan one with their phone to report a problem.
-          The {helpLink} explains the rest.
+          Next, print QR labels (Equipment → More → Print QR labels) so anyone can scan a machine to report a problem. More in the {helpLink}.
         </span>
       </p>
     </section>
@@ -109,7 +108,7 @@ export function WorkOrderGuide() {
           <h2 id="guide-title" className="text-sm font-semibold text-ink">
             How to do a work order
           </h2>
-          <p className="mt-0.5 text-xs text-neutral-600">The {helpLink} covers everything else.</p>
+          <p className="mt-0.5 text-xs text-neutral-600">More in the {helpLink}.</p>
         </div>
         <Hide label="Got it" />
       </div>
@@ -128,7 +127,7 @@ export function RequestGuide() {
             How reporting works
           </h2>
           <p className="mt-0.5 text-xs text-neutral-600">
-            Tip: scan the QR code on a machine with your phone camera to report a problem with it. More in the {helpLink}.
+            Tip: scan the QR code on a machine with your phone. More in the {helpLink}.
           </p>
         </div>
         <Hide label="Got it" />

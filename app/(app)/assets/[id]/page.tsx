@@ -16,7 +16,7 @@ import { DownForm } from "@/components/down-form";
 import { MoreMenu } from "@/components/more-menu";
 import { CorrectMeterForm, MeterForm } from "@/components/meter-form";
 import { CompletedWorkOrderTable, OpenWorkOrderList } from "@/components/work-order-table";
-import { ButtonLink, Card, DownBadge, DueText, Empty, StatusBadge, StatusDot, TabTitle, Tabs } from "@/components/ui";
+import { ButtonLink, Card, DownBadge, Empty, ScheduleDue, StatusDot, TabTitle, Tabs } from "@/components/ui";
 import { ButtonForm, SubmitButton } from "@/components/form";
 
 export const dynamic = "force-dynamic";
@@ -94,6 +94,9 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
                 ...(removed ? [] : [{ label: "Report a problem", href: `/requests/new?assetId=${asset.id}` }]),
                 { label: "Print maintenance history", href: `/print/assets/${asset.id}`, newTab: true },
                 ...(removed ? [] : [{ label: "Print QR label", href: `/print/labels?asset=${asset.id}`, newTab: true }]),
+                ...(canManage && !removed
+                  ? [{ label: "Add attached equipment", href: `/assets/new?parentId=${asset.id}${asset.locationId ? `&locationId=${asset.locationId}` : ""}` }]
+                  : []),
                 ...(canManage ? [{ label: "Edit details", href: `/assets/${asset.id}/edit` }] : []),
                 ...(canManage && !removed ? [{ label: "Remove equipment", href: `/assets/${asset.id}/remove` }] : []),
               ]}
@@ -146,7 +149,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
 
       {/* Tabs */}
       <Tabs
-        label="Asset sections"
+        label="Equipment sections"
         active={tab}
         tabs={tabs.map((t) => ({
           key: t.key,
@@ -156,7 +159,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
         }))}
       />
 
-      {tab === "overview" && <Overview asset={asset} locationLabel={pathLabel(location)} canManage={canManage && !removed} canWork={canWork && !removed} />}
+      {tab === "overview" && <Overview asset={asset} canWork={canWork && !removed} />}
       {tab === "work-orders" && <WorkOrdersTab assetId={asset.id} removed={removed} />}
       {tab === "pm" && <PmTab assetId={asset.id} meterUnit={asset.meterUnit} assetActive={asset.status === "ACTIVE"} canManage={canManage && !removed} canWork={canWork} />}
       {tab === "downtime" && <DowntimeTab downtimes={asset.downtimes} now={now} />}
@@ -168,36 +171,26 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
 
 type AssetWithRelations = Prisma.AssetGetPayload<{ include: { parent: true; children: { include: { downtimes: true } } } }>;
 
-async function Overview({ asset, locationLabel, canManage, canWork }: { asset: AssetWithRelations; locationLabel: string; canManage: boolean; canWork: boolean }) {
+async function Overview({ asset, canWork }: { asset: AssetWithRelations; canWork: boolean }) {
   const open = await getOpenWorkOrders({ assetId: asset.id }, true);
-  const details: [string, string | null][] = [
-    ["Asset tag", asset.assetTag],
-    ["Category", asset.category],
-    ["Location", locationLabel || null],
-    ["Manufacturer", asset.manufacturer],
-    ["Model", asset.model],
-    ["Serial number", asset.serialNumber],
-    ["Status", ASSET_STATUS_LABEL[asset.status]],
-  ];
+  // Where it is and whether it's running are at the top of the page. Rows with nothing to say are left out.
+  const details = (
+    [
+      ["Tag", asset.assetTag],
+      ["Category", asset.category],
+      ["Manufacturer", asset.manufacturer],
+      ["Model", asset.model],
+      ["Serial number", asset.serialNumber],
+    ] as [string, string | null][]
+  ).filter(([, v]) => v);
   return (
     <div className="grid gap-6 @4xl:grid-cols-3">
       <div className="space-y-6 @4xl:col-span-2">
         <Card title={asset.status === "RETIRED" ? "Unfinished work orders" : "Open work orders"}>
           <OpenWorkOrderList rows={open} showAsset={false} empty="No open work orders." />
         </Card>
-        <Card
-          title="Sub-assets"
-          actions={
-            canManage && (
-              <ButtonLink href={`/assets/new?parentId=${asset.id}${asset.locationId ? `&locationId=${asset.locationId}` : ""}`} variant="secondary">
-                + Sub-asset
-              </ButtonLink>
-            )
-          }
-        >
-          {asset.children.length === 0 ? (
-            <Empty>No sub-assets. Add the parts of this equipment you maintain separately (e.g. a dryer, chiller or robot).</Empty>
-          ) : (
+        {asset.children.length > 0 && (
+          <Card title="Attached equipment">
             <ul className="divide-y divide-neutral-100 text-sm">
               {asset.children.map((c) => (
                 <li key={c.id} className="flex items-center justify-between py-2">
@@ -208,21 +201,23 @@ async function Overview({ asset, locationLabel, canManage, canWork }: { asset: A
                 </li>
               ))}
             </ul>
-          )}
-        </Card>
+          </Card>
+        )}
       </div>
       <div className="space-y-6">
+        {(details.length > 0 || asset.notes) && (
         <Card title="Details">
-          <dl className="space-y-2 text-sm">
+          <dl className="space-y-2 text-sm empty:hidden">
             {details.map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4">
                 <dt className="text-neutral-500">{k}</dt>
-                <dd className="text-right">{v ?? "—"}</dd>
+                <dd className="min-w-0 text-right break-words">{v}</dd>
               </div>
             ))}
           </dl>
-          {asset.notes && <p className="mt-4 text-sm whitespace-pre-wrap text-neutral-700">{asset.notes}</p>}
+          {asset.notes && <p className="mt-4 first:mt-0 text-sm whitespace-pre-wrap text-neutral-700">{asset.notes}</p>}
         </Card>
+        )}
         {asset.meterUnit && (
           <Card title="Meter">
             <div className="mb-3">
@@ -273,56 +268,60 @@ async function PmTab({
   return (
     <Card title="PM schedules" actions={canManage && <ButtonLink href={`/assets/${assetId}/tasks/new`}>+ PM schedule</ButtonLink>}>
       {schedules.length === 0 ? (
-        <Empty>No PM schedules yet. Add one and work orders are made for you each time maintenance comes due.</Empty>
+        <Empty>No PM schedules yet. Add one and its work orders make themselves.</Empty>
       ) : (
         <div className="overflow-x-auto">
           <table className="table">
             <thead>
               <tr>
-                <th>Status</th>
-                <th>PM</th>
-                <th>Interval</th>
-                <th>Last done</th>
+                <th>Schedule</th>
+                <th className="max-sm:hidden">Repeats</th>
                 <th>Next due</th>
-                <th />
+                <th className="max-sm:hidden">Last done</th>
+                <th>Work order</th>
               </tr>
             </thead>
             <tbody>
-              {schedules.map(({ task, due, openWorkOrder }) => (
-                <tr key={task.id} className={task.active ? "" : "opacity-50"}>
-                  <td>{due ? <StatusBadge status={due.status} /> : <span className="text-xs text-neutral-500">paused</span>}</td>
-                  <td>
-                    {canManage ? (
-                      <Link href={`/tasks/${task.id}/edit`} className="link">
-                        {task.title}
-                      </Link>
-                    ) : (
-                      task.title
-                    )}
-                    {Array.isArray(task.checklist) && task.checklist.length > 0 && <div className="text-xs text-neutral-500">{task.checklist.length} checklist items</div>}
-                  </td>
-                  <td className="text-neutral-600">{describeInterval(task, meterUnit)}</td>
-                  <td className="text-neutral-600">{formatDate(task.lastDoneAt)}</td>
-                  <td>{due ? <DueText due={due} meterUnit={meterUnit} /> : "—"}</td>
-                  <td className="text-right whitespace-nowrap">
-                    {openWorkOrder ? (
-                      <Link href={`/work-orders/${openWorkOrder.id}`} className="link">
-                        {woNumber(openWorkOrder.number)} →
-                      </Link>
-                    ) : (
-                      task.active &&
-                      assetActive &&
-                      canWork && (
-                        <ButtonForm action={startPmNow.bind(null, task.id)}>
-                          <SubmitButton className="link text-sm" title="Create the work order now, before it's due" pendingText="Creating…">
-                            Start early
-                          </SubmitButton>
-                        </ButtonForm>
-                      )
-                    )}
-                  </td>
-                </tr>
-              ))}
+              {schedules.map(({ task, due, openWorkOrder }) => {
+                const repeats = describeInterval(task, meterUnit).replace(/^./, (c) => c.toUpperCase());
+                const lastDone = task.lastDoneAt ? formatDate(task.lastDoneAt) : null;
+                return (
+                  <tr key={task.id} className={task.active ? "" : "opacity-50"}>
+                    <td>
+                      {canManage ? (
+                        <Link href={`/tasks/${task.id}/edit`} className="link">
+                          {task.title}
+                        </Link>
+                      ) : (
+                        task.title
+                      )}
+                      <div className="mt-0.5 text-xs text-neutral-500 sm:hidden">
+                        {repeats} · {lastDone ? `last done ${lastDone}` : "never done"}
+                      </div>
+                    </td>
+                    <td className="text-neutral-600 max-sm:hidden">{repeats}</td>
+                    <td>{due ? <ScheduleDue due={due} meterUnit={meterUnit} /> : <span className="text-sm text-neutral-500">Paused</span>}</td>
+                    <td className="text-neutral-600 max-sm:hidden">{lastDone ?? "Never"}</td>
+                    <td className="whitespace-nowrap">
+                      {openWorkOrder ? (
+                        <Link href={`/work-orders/${openWorkOrder.id}`} className="link">
+                          {woNumber(openWorkOrder.number)}
+                        </Link>
+                      ) : (
+                        task.active &&
+                        assetActive &&
+                        canWork && (
+                          <ButtonForm action={startPmNow.bind(null, task.id)}>
+                            <SubmitButton className="link text-sm" title="Create the work order now, before it's due" pendingText="Creating…">
+                              Start early
+                            </SubmitButton>
+                          </ButtonForm>
+                        )
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -470,7 +469,6 @@ async function FilesTab({ assetId, meId, canWork, canManage }: { assetId: string
   const attachments = await db.attachment.findMany({ where: { assetId }, orderBy: { createdAt: "desc" }, include: { uploadedBy: true } });
   return (
     <Card title="Photos & documents">
-      <p className="mb-4 text-sm text-neutral-600">Manuals, wiring diagrams, nameplate photos — anything you want at hand for this equipment.</p>
       <Attachments
         attachments={attachments}
         target={{ assetId }}

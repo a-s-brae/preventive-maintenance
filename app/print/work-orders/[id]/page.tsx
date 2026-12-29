@@ -43,7 +43,7 @@ export default async function PrintWorkOrder({ params }: { params: Promise<{ id:
       <Section title="Work order">
         <Fields
           rows={[
-            ["Asset", `${wo.asset.name}${wo.asset.assetTag ? ` (${wo.asset.assetTag})` : ""}`],
+            ["Equipment", `${wo.asset.name}${wo.asset.assetTag ? ` (${wo.asset.assetTag})` : ""}`],
             ["Location", pathLabel(location) || "—"],
             ["Priority", PRIORITY_LABEL[wo.priority]],
             ["Assigned to", wo.assignedTo ? userLabel(wo.assignedTo) : "—"],

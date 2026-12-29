@@ -41,7 +41,7 @@ export function setupSteps(c: SetupCounts): SetupStep[] {
     {
       key: "locations",
       title: "Add your locations",
-      text: "Your plant, then the areas and lines inside it, so equipment is easy to find.",
+      text: "Your plant, then its areas and lines.",
       href: "/locations",
       action: "Add locations",
       done: c.locations > 0,
@@ -49,7 +49,7 @@ export function setupSteps(c: SetupCounts): SetupStep[] {
     {
       key: "equipment",
       title: "Add your equipment",
-      text: "One machine at a time, or a whole list from Excel (Equipment → More → Import).",
+      text: "One at a time, or a list from Excel (Equipment → More → Import).",
       href: "/assets/new",
       action: "Add equipment",
       done: c.assets > 0,
@@ -57,7 +57,7 @@ export function setupSteps(c: SetupCounts): SetupStep[] {
     {
       key: "pm",
       title: "Set up preventive maintenance",
-      text: "Open a machine → PM schedules → + PM schedule. Work orders are then made for you when it comes due.",
+      text: "Open a machine → PM schedules → + PM schedule. It makes a work order each time it's due.",
       href: "/assets",
       action: "Pick a machine",
       done: c.pmSchedules > 0,
@@ -65,7 +65,7 @@ export function setupSteps(c: SetupCounts): SetupStep[] {
     {
       key: "team",
       title: "Bring in your team",
-      text: "Add each person on the People page with a role and a starting password, then give them that password to sign in.",
+      text: "Add each person with a role and a starting password, then give them that password.",
       href: "/people",
       action: "Open People",
       done: c.staff > 1,
@@ -82,7 +82,7 @@ export function setupSteps(c: SetupCounts): SetupStep[] {
     {
       key: "first-work-order",
       title: "Complete a work order",
-      text: "Try it end to end: start one, work through its checklist, mark it complete.",
+      text: "Start one, answer its checklist, mark it complete.",
       href: "/work-orders",
       action: "Open work orders",
       done: c.completedWorkOrders > 0,

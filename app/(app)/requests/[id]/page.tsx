@@ -40,7 +40,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       <TabTitle>{r.title}</TabTitle>
       {submitted && (
         <div className="mb-5 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900 ring-1 ring-emerald-200">
-          <strong>Thanks — your request was sent</strong> as {requestNumber(r.number)}. Maintenance will review it.{" "}
+          <strong>Thanks, sent</strong> as {requestNumber(r.number)}. Maintenance will review it.{" "}
           <Link href="/requests/new" className="link">
             Report another
           </Link>
@@ -63,7 +63,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
 
           {r.status === "PENDING" && !pending && (
             <Card title="Status">
-              <p className="text-sm text-neutral-600">Waiting for a supervisor to review it.</p>
+              <p className="text-sm text-neutral-600">Waiting for review.</p>
             </Card>
           )}
           {r.status === "APPROVED" && r.workOrder && (
@@ -91,7 +91,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
                 <p className="mt-2 text-sm text-red-700">
                   {r.asset.name} is still marked down from this report.{" "}
                   <Link href={`/assets/${r.asset.id}`} className="link">
-                    Open the asset
+                    Open the equipment
                   </Link>{" "}
                   to mark it back up if it's running.
                 </p>

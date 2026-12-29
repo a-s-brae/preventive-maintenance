@@ -42,7 +42,7 @@ export function AssetForm({
             Manage locations
           </Link>
         </Field>
-        <Field label="Part of (parent asset)" hint="E.g. a dryer that belongs to a press">
+        <Field label="Part of" hint="E.g. a dryer that belongs to a press">
           <select name="parentId" defaultValue={asset?.parentId ?? defaults?.parentId ?? ""} className="input">
             <option value="">— None (top level) —</option>
             <TreeOptions options={parents} />
@@ -75,7 +75,7 @@ export function AssetForm({
         <Field label="Serial number">
           <input name="serialNumber" defaultValue={v("serialNumber")} className="input" />
         </Field>
-        <Field label="Meter unit" hint="Needed for usage-based PM. Leave blank if the asset has no meter.">
+        <Field label="Meter unit" hint="Only if it has a meter. Needed for PM by usage.">
           <input name="meterUnit" defaultValue={v("meterUnit")} className="input" placeholder="hours" list="meter-units" />
           <datalist id="meter-units">
             {["hours", "cycles", "miles", "shots"].map((u) => (
@@ -87,7 +87,7 @@ export function AssetForm({
       <Field label="Notes">
         <textarea name="notes" defaultValue={v("notes")} rows={3} className="input" />
       </Field>
-      <SubmitButton>{asset ? "Save changes" : "Create asset"}</SubmitButton>
+      <SubmitButton>{asset ? "Save changes" : "Add equipment"}</SubmitButton>
     </ActionForm>
   );
 }

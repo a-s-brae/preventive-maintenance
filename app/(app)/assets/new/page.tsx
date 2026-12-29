@@ -9,7 +9,7 @@ export default async function NewAssetPage({ searchParams }: { searchParams: Pro
   const [defaults, locations, parents] = await Promise.all([searchParams, getLocationTree(), getAssetTree()]);
   return (
     <>
-      <PageHeader title="New asset" />
+      <PageHeader title="New equipment" />
       <Card>
         <AssetForm action={saveAsset.bind(null, null)} locations={locations} parents={parents} defaults={defaults} />
       </Card>

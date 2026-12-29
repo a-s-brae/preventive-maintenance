@@ -64,7 +64,7 @@ export default async function PartsPage({ searchParams }: { searchParams: Promis
       </div>
       <Card>
         {parts.length === 0 ? (
-          <Empty>{all_.length === 0 && !q ? "No parts yet. Add the spares and consumables you keep on hand." : "No parts match."}</Empty>
+          <Empty>{all_.length === 0 && !q ? "No parts yet." : "No parts match."}</Empty>
         ) : (
           <div className="overflow-x-auto">
             <table className="table">
@@ -72,10 +72,7 @@ export default async function PartsPage({ searchParams }: { searchParams: Promis
                 <tr>
                   <th>Part</th>
                   <th>On hand</th>
-                  <th>Stock</th>
-                  <th>Low at</th>
                   <th>Stored at</th>
-                  <th>Unit cost</th>
                 </tr>
               </thead>
               <tbody>
@@ -85,15 +82,16 @@ export default async function PartsPage({ searchParams }: { searchParams: Promis
                       <Link href={`/parts/${p.id}`} className="link">
                         {p.name}
                       </Link>
-                      <div className="text-xs text-neutral-500">{[p.partNumber, p.vendor].filter(Boolean).join(" · ")}</div>
+                      {p.partNumber && <div className="mt-0.5 text-xs text-neutral-500">{p.partNumber}</div>}
                     </td>
-                    <td className="font-medium tabular-nums">
-                      {formatQty(p.quantity)} <span className="font-normal text-neutral-500">{p.unit}</span>
+                    <td className="tabular-nums">
+                      {formatQty(p.quantity)} {p.unit}
+                      {/* Only a problem gets a badge. */}
+                      {(!p.active || stockStatus(p) !== "OK") && (
+                        <span className="ml-3">{p.active ? <StockBadge status={stockStatus(p)} /> : <span className="text-xs text-neutral-500">Retired</span>}</span>
+                      )}
                     </td>
-                    <td>{p.active ? <StockBadge status={stockStatus(p)} /> : <span className="text-xs text-neutral-500">retired</span>}</td>
-                    <td className="tabular-nums text-neutral-600">{p.minQuantity == null ? "—" : formatQty(p.minQuantity)}</td>
-                    <td className="text-neutral-600">{p.storageLocation ?? "—"}</td>
-                    <td className="tabular-nums text-neutral-600">{formatMoney(p.unitCost)}</td>
+                    <td className="text-neutral-600">{p.storageLocation ?? ""}</td>
                   </tr>
                 ))}
               </tbody>

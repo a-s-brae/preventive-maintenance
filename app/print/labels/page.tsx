@@ -47,7 +47,7 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
           <h1 className="text-2xl font-bold">Equipment QR labels</h1>
           <p className="mt-1 max-w-xl text-sm text-neutral-600">
             {labels.length} {labels.length === 1 ? "label" : "labels"}, 2″ × 4″ — prints ten to a sheet on Avery 5163 / 8163, or on plain paper to
-            cut out and laminate. Print at 100% (actual size). Scanning a label opens the asset for maintenance staff, and “Report a problem” for
+            cut out and laminate. Print at 100% (actual size). Scanning a label opens the equipment page for maintenance staff, and “Report a problem” for
             everyone else.
           </p>
         </div>

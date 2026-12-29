@@ -30,7 +30,7 @@ export default async function ImportSchedulesPage() {
               <strong>Checklist</strong> has one item per line in the cell (Alt+Enter in Excel; Ctrl+Option+Return on a Mac). End a line with “(pass/fail)” for an inspection result.
             </li>
             <li>
-              <strong>Active</strong> “no” adds the schedule paused, so it makes no work orders until you turn it on.
+              <strong>Active</strong> “no” adds the schedule paused: no work orders until you turn it on.
             </li>
             <li>A schedule with the same name on the same machine is updated; the rest are added.</li>
             <li>Save as CSV, pick it here and check the preview. Nothing changes until you click Import.</li>

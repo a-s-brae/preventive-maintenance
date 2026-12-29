@@ -72,7 +72,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       </form>
 
       {!q ? (
-        <p className="text-sm text-neutral-500">Search by name, description, asset tag, serial or part number — or a number like WO-0012.</p>
+        <p className="text-sm text-neutral-500">Asset tags, serial numbers, part numbers and WO-0012 work too.</p>
       ) : total === 0 ? (
         <p className="text-sm text-neutral-500">Nothing matches “{q}”.</p>
       ) : (

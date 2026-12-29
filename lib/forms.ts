@@ -133,7 +133,7 @@ export const workOrderSchema = z.object({
   type: z.enum(["REPAIR", "INSPECTION"]).default("REPAIR"),
   title: reqText,
   description: optText,
-  assetId: z.string().min(1, "Pick an asset"),
+  assetId: z.string().min(1, "Pick the equipment"),
   priority,
   dueDate: optDate,
   assignedToId: optText,
@@ -174,7 +174,7 @@ export const requestSchema = z.object({
 });
 
 export const approveSchema = z.object({
-  assetId: z.string().min(1, "Pick the asset this work is on"),
+  assetId: z.string().min(1, "Pick the equipment this work is on"),
   priority,
   dueDate: optDate,
   assignedToId: optText,

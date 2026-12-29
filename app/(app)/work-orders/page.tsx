@@ -1,7 +1,7 @@
 import Link from "@/components/link";
 import { requirePermission } from "@/auth";
 import { filtersHref, loadCompletedWorkOrders, loadOpenWorkOrders, parseFilters, PRIORITY_FILTERS, type WorkOrderFilters } from "@/lib/work-order-filters";
-import { PRIORITY_LABEL, TYPE_LABEL } from "@/lib/work-orders";
+import { PRIORITY_LABEL, STATUS_LABEL, TYPE_LABEL } from "@/lib/work-orders";
 import { MoreMenu } from "@/components/more-menu";
 import { WorkOrderTabs } from "@/components/section-tabs";
 import { CompletedWorkOrderTable, OpenWorkOrderList } from "@/components/work-order-table";
@@ -19,7 +19,7 @@ export default async function WorkOrdersPage({ searchParams }: { searchParams: P
   const filtered = !!(f.q || f.type || f.status || f.priority || f.due);
 
   // The less-used filters stay folded away unless one of them is on.
-  const moreActive = !!f.type || (!!f.priority && f.priority !== "HIGH") || f.status === "OPEN";
+  const moreActive = !!f.type || (!!f.priority && f.priority !== "HIGH") || !!f.status;
   const chip = (label: string, change: Partial<WorkOrderFilters>, active: boolean) => (
     <Chip key={label} href={filtersHref(BASE, f, change)} active={active}>
       {label}
@@ -43,8 +43,6 @@ export default async function WorkOrdersPage({ searchParams }: { searchParams: P
           <>
             {chip("Overdue", { due: f.due === "overdue" ? undefined : "overdue" }, f.due === "overdue")}
             {chip("Due this week", { due: f.due === "soon" ? undefined : "soon" }, f.due === "soon")}
-            {chip("In progress", { status: f.status === "IN_PROGRESS" ? undefined : "IN_PROGRESS" }, f.status === "IN_PROGRESS")}
-            {chip("On hold", { status: f.status === "ON_HOLD" ? undefined : "ON_HOLD" }, f.status === "ON_HOLD")}
           </>
         )}
         {chip("High priority", { priority: f.priority === "HIGH" ? undefined : "HIGH" }, f.priority === "HIGH")}
@@ -58,7 +56,7 @@ export default async function WorkOrdersPage({ searchParams }: { searchParams: P
             {open && (
               <>
                 <span className="ml-2 text-xs text-neutral-500">Status</span>
-                {chip("Not started", { status: f.status === "OPEN" ? undefined : "OPEN" }, f.status === "OPEN")}
+                {(["OPEN", "IN_PROGRESS", "ON_HOLD"] as const).map((s) => chip(STATUS_LABEL[s], { status: f.status === s ? undefined : s }, f.status === s))}
               </>
             )}
           </div>
@@ -79,25 +77,20 @@ export default async function WorkOrdersPage({ searchParams }: { searchParams: P
                 ? "No work orders match these filters."
                 : f.view === "mine"
                   ? "Nothing assigned to you right now."
-                  : "No open work orders. They appear here when a PM schedule comes due, when a request is approved, or when someone makes one with + New."
+                  : "No open work orders. They show up here when maintenance comes due or a request is approved."
             }
           />
         ) : (
           <CompletedWorkOrderTable rows={rows} />
         )}
-        <p className="mt-3 text-xs text-neutral-500">
-          {rows.length} work order{rows.length === 1 ? "" : "s"}
-          {!open && rows.length === 200 && (
-            <>
-              {" "}
-              (latest 200 —{" "}
-              <Link href="/history" className="link">
-                see all completed work
-              </Link>
-              )
-            </>
-          )}
-        </p>
+        {!open && rows.length === 200 && (
+          <p className="mt-3 text-xs text-neutral-500">
+            The latest 200.{" "}
+            <Link href="/history" className="link">
+              See all completed work
+            </Link>
+          </p>
+        )}
       </Card>
     </>
   );

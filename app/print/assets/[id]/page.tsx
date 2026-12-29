@@ -55,7 +55,7 @@ export default async function PrintAssetHistory({ params, searchParams }: { para
         </label>
         <button className="btn-secondary">Update</button>
       </form>
-      <Section title="Asset">
+      <Section title="Equipment">
         <Fields
           rows={[
             ...(removed ? [["Removed", [asset.removedAt && formatDate(asset.removedAt), asset.removedReason].filter(Boolean).join(" — ") || "Yes"] as [string, string]] : []),

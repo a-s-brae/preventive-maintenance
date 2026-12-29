@@ -249,7 +249,7 @@ export function planAssetImport(table: string[][], existing: ExistingAsset[]): P
       const live = named.filter((a) => a.status !== "RETIRED");
       const same = live.length && data.status !== "RETIRED" ? live : named;
       if (same.length === 1) match = same[0];
-      else if (same.length > 1) messages.push(`${same.length} assets are called "${name}" — add an Asset tag column to say which one`);
+      else if (same.length > 1) messages.push(`${same.length} machines are called "${name}" — add an Asset tag column to say which one`);
     }
     if (match?.status === "RETIRED" && data.status !== "RETIRED") {
       messages.push(`${match.name} was removed. Put it back in service first, or if this is a new one, give it its own asset tag`);
@@ -291,13 +291,13 @@ export function planAssetImport(table: string[][], existing: ExistingAsset[]): P
     if (!r.data?.parent) continue;
     const p = findParent(r.data.parent);
     if (p === null || p === "ambiguous") {
-      r.messages.push(p === null ? `Parent asset "${r.data.parent}" not found` : `More than one asset matches parent "${r.data.parent}" — use its asset tag`);
+      r.messages.push(p === null ? `Parent asset "${r.data.parent}" not found` : `More than one machine matches parent "${r.data.parent}" — use its asset tag`);
       r.action = "skip";
       continue;
     }
     const all = [...finalAssets.values()];
     if (wouldCycle(all, keyFor(r), p)) {
-      r.messages.push(`Parent "${r.data.parent}" would put the asset under itself`);
+      r.messages.push(`Parent "${r.data.parent}" would put the equipment under itself`);
       r.action = "skip";
       continue;
     }
@@ -565,7 +565,7 @@ export function planTaskImport(table: string[][], assets: TaskAsset[], existing:
     const title = get("name") ?? "";
     const tag = get("assetTag");
     const ref = tag || get("asset") || "";
-    const name = `${get("asset") || tag || "(no asset)"} — ${title || "(no name)"}`;
+    const name = `${get("asset") || tag || "(no equipment)"} — ${title || "(no name)"}`;
     const skip = () => out.rows.push({ line, name, action: "skip", messages });
     if (!title) messages.push(`${TASK_COLUMNS.name[0]} is empty`);
     if (!ref) messages.push("Asset is empty");
@@ -576,7 +576,7 @@ export function planTaskImport(table: string[][], assets: TaskAsset[], existing:
     const tagged = assets.filter((a) => a.assetTag?.toLowerCase() === l);
     const found = tagged.length || tag ? tagged : assets.filter((a) => a.name.toLowerCase() === l);
     if (found.length !== 1) {
-      messages.push(found.length ? `${found.length} assets are called "${ref}" — add an Asset tag column to say which one` : `Asset "${ref}" not found — import the equipment first`);
+      messages.push(found.length ? `${found.length} machines are called "${ref}" — add an Asset tag column to say which one` : `Equipment "${ref}" not found — import it first`);
       return skip();
     }
     const asset = found[0];
@@ -606,7 +606,7 @@ export function planTaskImport(table: string[][], assets: TaskAsset[], existing:
       active: "on",
     });
     if (!parsed.success) for (const e of parsed.error.issues) messages.push(`${TASK_LABEL[String(e.path[0])] ?? e.path[0]}: ${e.message}`);
-    if (parsed.data?.usageEvery && !asset.meterUnit) messages.push(`${asset.name} has no meter unit — set one (hours, miles…) on the asset first`);
+    if (parsed.data?.usageEvery && !asset.meterUnit) messages.push(`${asset.name} has no meter unit — set one (hours, miles…) on the equipment first`);
 
     const rawChecklist = get("checklist");
     const checklist = rawChecklist === undefined ? undefined : readChecklist(rawChecklist, parseChecklist(match?.checklist), messages);

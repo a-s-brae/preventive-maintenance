@@ -37,7 +37,7 @@ export default async function HelpPage() {
 
   return (
     <>
-      <PageHeader title="Help & guide" description="How PM System works, and how to get things done.">
+      <PageHeader title="Help & guide">
         {guideHidden && (
           <form action={setGuideHidden.bind(null, false)}>
             <SubmitButton className="btn-secondary">
@@ -73,7 +73,7 @@ export default async function HelpPage() {
             </div>
           ))}
           <p className="text-sm text-neutral-500">
-            You&apos;re signed in as {ROLE_LABEL[user.role]} ({user.email}). Something missing or unclear? Tell your admin.
+            Signed in as {ROLE_LABEL[user.role]} ({user.email}). Something unclear? Ask your admin.
           </p>
         </div>
       </div>
@@ -89,8 +89,8 @@ function requesterSections(): Section[] {
       body: (
         <>
           <p>
-            Press <B>Report a problem</B> (top right, or on your home page). Pick the machine, say what&apos;s wrong in a sentence or two, and how
-            urgent it is. If the machine has stopped or can&apos;t be used, tick <B>The machine is down</B> — that gets attention fastest.
+            Press <B>Report a problem</B>, pick the machine, and say what&apos;s wrong and how urgent it is. If it can&apos;t run, tick{" "}
+            <B>The machine is down</B>. That gets attention fastest.
           </p>
           <Steps steps={REQUEST_STEPS} />
         </>
@@ -101,8 +101,8 @@ function requesterSections(): Section[] {
       title: "Reporting from your phone",
       body: (
         <p>
-          Many machines have a QR label. Point your phone camera at it and open the link: the report form opens with the machine already filled in.
-          (You may be asked to sign in the first time.)
+          Point your phone camera at the QR label on a machine and open the link. The report form opens with the machine filled in. You may have to
+          sign in the first time.
         </p>
       ),
     },
@@ -111,14 +111,14 @@ function requesterSections(): Section[] {
       title: "Following your requests",
       body: (
         <>
-          <p>Your home page lists what you&apos;ve reported and where each one is at:</p>
+          <p>Your home page shows where each one is:</p>
           <Bullets
             items={[
               <>
                 <B>Waiting for review</B> — maintenance hasn&apos;t looked at it yet.
               </>,
               <>
-                <B>Approved</B> — it&apos;s now a work order (WO-…), and you can see when that&apos;s done.
+                <B>Approved</B> — it&apos;s now a work order, and you can see when it&apos;s done.
               </>,
               <>
                 <B>Rejected</B> — with the reason why (for example, it was already being fixed).
@@ -134,8 +134,7 @@ function requesterSections(): Section[] {
       title: "On the maintenance team?",
       body: (
         <p>
-          New people start as Requesters. If you do maintenance work, ask an admin to make you a <B>Technician</B> on the People page — you&apos;ll
-          then see all the work and equipment, and get a short tour of it.
+          New people start as Requesters. If you do maintenance work, ask an admin to make you a <B>Technician</B>.
         </p>
       ),
     },
@@ -153,18 +152,16 @@ function staffSections(admin: boolean): Section[] {
           <Bullets
             items={[
               <>
-                <B>PM schedules</B> say what to do to a machine and how often. When one comes due, it makes a <B>work order</B> by itself.
+                <B>PM schedules</B> say what to do and how often. When one comes due, it makes a <B>work order</B>.
               </>,
               <>
-                <B>Requests</B> are problems anyone reports. An admin approves one into a work order (setting its priority, who does it and when), or
-                rejects it with a reason.
+                <B>Requests</B> are problems people report. An admin approves one into a work order, or rejects it with a reason.
               </>,
               <>
-                You can also make a work order directly with <B>+ New</B>.
+                You can also make a work order yourself with <B>+ New</B>.
               </>,
               <>
-                When a work order is completed, it goes into the machine&apos;s <B>history</B> and the <B>reports</B>, and a PM&apos;s next due date is
-                worked out.
+                Completed work goes into the machine&apos;s <B>history</B> and the <B>reports</B>, and sets a PM&apos;s next due date.
               </>,
             ]}
           />
@@ -185,8 +182,7 @@ function staffSections(admin: boolean): Section[] {
             ))}
           </dl>
           <p>
-            The first person to sign in becomes an admin; everyone after starts as a Requester. Admins change roles on <B>People</B>, and are told when
-            someone new signs in.
+            The first person to sign in becomes an admin. Everyone after starts as a Requester until an admin changes their role on <B>People</B>.
           </p>
         </>
       ),
@@ -199,13 +195,12 @@ function staffSections(admin: boolean): Section[] {
           <Steps steps={WORK_ORDER_STEPS} />
           <Bullets
             items={[
-              <>Checklist answers save the moment you enter them — if you&apos;re called away, nothing is lost. The first answer marks it In progress.</>,
+              <>Checklist answers save as you enter them. The first one marks the work order In progress.</>,
               <>
-                Number readings can have limits (say 90–125 psi); a reading outside them is flagged as you type. If anything fails, completing the work
-                order offers a <B>follow-up repair</B> listing the problems.
+                Readings outside their limits are flagged as you type. If anything fails, completing the work order offers a <B>follow-up repair</B>.
               </>,
               <>
-                Several people can be on the clock at once. Forgot the timer? Use <B>+ Log time manually</B>.
+                Several people can run timers at once. Forgot yours? Use <B>+ Add time</B>.
               </>,
               <>Parts you add come out of stock, and go back if you remove them.</>,
               <>
@@ -228,18 +223,17 @@ function staffSections(admin: boolean): Section[] {
           <Bullets
             items={[
               <>
-                A PM can repeat on the <B>calendar</B> (every N days, weeks, months or years), on <B>usage</B> (every N hours, cycles or miles — from
-                meter readings), or <B>both</B>, whichever comes first.
+                A PM can repeat by <B>calendar</B> (every N days, weeks, months or years), by <B>usage</B> (every N hours, cycles or miles), or{" "}
+                <B>both</B>, whichever comes first.
               </>,
               <>
-                After each completion, the next date is counted <B>from when it was done</B>, or kept on a <B>fixed calendar</B> (say, the 1st of every
-                month) for compliance checks.
+                The next date is counted <B>from when it was done</B>, or kept on a <B>fixed calendar</B> (say, the 1st of every month).
               </>,
               <>
-                Its work order appears a few days before it&apos;s due (a week by default, less for short intervals), or in the last tenth of a usage
-                interval. Need it sooner? <B>Start early</B> on PM schedules.
+                Its work order appears a week ahead by default (less for short intervals), or in the last tenth of a usage interval. Need it sooner? Use{" "}
+                <B>Start early</B> on PM schedules.
               </>,
-              <>Record meter readings on the machine (or when completing work) so usage-based PMs know when they&apos;re due.</>,
+              <>Usage PMs need meter readings. Record them on the machine, or when completing work.</>,
               <>
                 Last reading typed too high? {admin ? "Correct it" : "An admin can correct it"} on the machine&apos;s <B>Meter</B> tab; the PMs counted from it are put right too.
               </>,
@@ -256,7 +250,7 @@ function staffSections(admin: boolean): Section[] {
           <Steps steps={REQUEST_STEPS} />
           <p>
             {admin
-              ? "Review them under Requests: approve into a work order (pick the machine, priority, who does it and when) or reject with a reason. The person who reported it is told either way."
+              ? "Review them under Requests: approve into a work order, or reject with a reason. The person who reported it is told either way."
               : "Admins review them under Requests. You can report problems too, with + New → Report a problem."}
           </p>
         </>
@@ -269,12 +263,12 @@ function staffSections(admin: boolean): Section[] {
         <Bullets
           items={[
             <>
-              Equipment sits in a <B>location</B> tree (plant → area → line), and a machine can have parts maintained separately under it (a dryer under
-              its compressor).
+              Equipment sits in <B>locations</B> (plant → area → line). Parts you maintain separately can sit under a machine, like a dryer under its
+              compressor.
             </>,
             <>
-              When a machine stops, press <B>Mark down</B> on it (or tick &ldquo;machine is down&rdquo; on a request or repair); press{" "}
-              <B>Mark back up</B> when it runs. Downtime adds up on the machine&apos;s Downtime tab and in the reports.
+              When a machine stops, press <B>Mark down</B> (or tick it on a request or repair). Press <B>Mark back up</B> when it runs. Downtime adds up on
+              its Downtime tab and in the reports.
             </>,
             <>
               Keep manuals and nameplate photos on the machine&apos;s <B>Files</B> tab.
@@ -296,8 +290,8 @@ function staffSections(admin: boolean): Section[] {
       title: "Parts and stock",
       body: (
         <p>
-          The parts list shows what&apos;s on hand and where it&apos;s kept. Set a low-stock level and admins are told when it&apos;s reached. Use{" "}
-          <B>Restock</B> when parts arrive and <B>Set count</B> after counting the shelf; every change is in the part&apos;s history.
+          Set a low-stock level and admins are told when it&apos;s reached. Use <B>Restock</B> when parts arrive and <B>Set count</B> after counting the
+          shelf. Every change is in the part&apos;s history.
         </p>
       ),
     },
@@ -306,8 +300,7 @@ function staffSections(admin: boolean): Section[] {
       title: "Contacts",
       body: (
         <p>
-          Who to call for the building: the electrician, the water company, the alarm company. Tap a number to call it from your phone. Admins add and edit the
-          list.
+          Who to call for the building, like the electrician or the alarm company. Tap a number to call it. Admins edit the list.
         </p>
       ),
     },
@@ -318,14 +311,14 @@ function staffSections(admin: boolean): Section[] {
         <Bullets
           items={[
             <>
-              <B>PM compliance</B>: PM work orders due in the range that were done by their due date. Open ones past due count as missed.
+              <B>PMs done on time</B>: PMs due in the date range that were finished by their due date. Open ones past due count as missed.
             </>,
             <>
-              <B>MTTR</B> (mean time to repair): how long a breakdown lasts on average. <B>MTBF</B> (mean time between failures): running time per
-              breakdown.
+              <B>Average repair time</B> (MTTR): how long a breakdown lasts on average. The Excel export also has MTBF, how long equipment runs between
+              breakdowns.
             </>,
             <>
-              <B>Cost</B>: parts used, plus labor when you enter an hourly rate. Pick a date range; <B>More → Export</B> gives the numbers in Excel.
+              <B>Cost</B>: parts used, plus labor if you enter an hourly rate. <B>More → Export</B> gives the numbers in Excel.
             </>,
           ]}
         />
@@ -335,12 +328,18 @@ function staffSections(admin: boolean): Section[] {
       id: "notifications",
       title: "Notifications and daily email",
       body: (
-        <p>
-          The bell tells you when work is assigned to you or a PM comes due for you
-          {admin ? ", and (for admins) about new requests, follow-up repairs, parts running low and new people" : ""}. Once email is set up,
-          technicians and admins also get a short email each weekday morning listing what&apos;s overdue or due soon; admins turn it on or off for
-          each person on the People page.
-        </p>
+        <Bullets
+          items={[
+            <>
+              <B>The bell</B>: work assigned to you and PMs due for you
+              {admin ? ", plus new requests, follow-up repairs, low parts and new people" : ""}.
+            </>,
+            <>
+              <B>Daily email</B>: what&apos;s overdue or due soon, each weekday morning, for technicians and admins. It starts once email is set up, and
+              admins turn it on or off for each person under People.
+            </>,
+          ]}
+        />
       ),
     },
     {
@@ -351,15 +350,15 @@ function staffSections(admin: boolean): Section[] {
           items={[
             <>
               <B>Search</B> (top bar, or <kbd className="rounded bg-neutral-100 px-1 text-xs">⌘K</kbd> /{" "}
-              <kbd className="rounded bg-neutral-100 px-1 text-xs">Ctrl K</kbd>) finds work orders, machines, parts and requests — by name, tag,
-              serial, part number, or a number like WO-0012.
+              <kbd className="rounded bg-neutral-100 px-1 text-xs">Ctrl K</kbd>) finds work orders, machines, parts and requests by name, tag, serial or
+              number.
             </>,
             <>
-              <B>Favorites</B>: star any page (☆ in the top bar), filters included, to keep it at the top of the sidebar. <B>Recently</B> lists the
+              <B>Favorites</B>: star any page (☆ in the top bar), filters included, to keep it in the sidebar. <B>Recent</B> lists the
               records you opened.
             </>,
-            <>Lists have quick filters (Overdue, Due this week, High priority…); exports, imports and printing are under each page&apos;s More menu.</>,
-            <>The panel buttons in the top bar hide the sidebar or the activity panel when you want more room.</>,
+            <>Export, import and print are under each page&apos;s <B>More</B> menu.</>,
+            <>The panel buttons in the top bar show or hide the sidebar and the team&apos;s latest activity.</>,
           ]}
         />
       ),
@@ -391,7 +390,7 @@ function staffSections(admin: boolean): Section[] {
               </li>
             ))}
           </ol>
-          <p>Your dashboard&apos;s setup checklist ticks these off as you go. On an empty system, the dashboard can also load sample equipment to try things out.</p>
+          <p>Your dashboard ticks these off as you go. On an empty system, it can also load sample equipment to try.</p>
         </>
       ),
     });

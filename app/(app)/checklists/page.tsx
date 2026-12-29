@@ -17,12 +17,11 @@ export default async function ChecklistsPage() {
       </PageHeader>
       <PmTabs active="checklists" showChecklists />
       <p className="mb-4 max-w-3xl text-sm text-neutral-600">
-        Write a checklist once and use it on many PM schedules — one forklift inspection for every forklift. Change the template and every PM
-        that follows it changes too.
+        Write a checklist once, use it on many PM schedules. Changing it here changes every schedule that follows it.
       </p>
       <Card>
         {templates.length === 0 ? (
-          <Empty>No templates yet. Click “+ Template”, or start one from a PM schedule’s checklist.</Empty>
+          <Empty>No templates yet.</Empty>
         ) : (
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-neutral-500">

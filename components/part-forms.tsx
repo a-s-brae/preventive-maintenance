@@ -20,17 +20,17 @@ function QuickForm({ action, children, className }: { action: Action; children: 
 /** Record parts used on a work order. Folded behind a link until needed. */
 export function UsePartForm({ action, parts }: { action: Action; parts: Pick<Part, "id" | "name" | "partNumber" | "quantity" | "unit">[] }) {
   const [open, setOpen] = useState(false);
-  if (parts.length === 0) return <p className="text-sm text-neutral-500">No parts in the parts list yet.</p>;
+  if (parts.length === 0) return <p className="text-sm text-neutral-500">No parts in the list yet.</p>;
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} className="text-sm font-medium text-accent-700 hover:underline">
-        + Add a part used
+        + Add part
       </button>
     );
   }
   return (
     <QuickForm action={action} className="flex flex-wrap items-end gap-2">
-      <Field label="Use a part" className="min-w-40 flex-1">
+      <Field label="Part" className="min-w-40 flex-1">
         <select name="partId" required defaultValue="" className="input">
           <option value="" disabled>
             Pick a part…
@@ -93,7 +93,7 @@ export function PartForm({ action, part }: { action: Action; part?: Part }) {
         <Field label="Name *">
           <input name="name" required defaultValue={v("name")} className="input" placeholder="e.g. Compressor oil filter" />
         </Field>
-        <Field label="Part number" hint="Manufacturer or your own number; must be unique">
+        <Field label="Part number" hint="Must be unique">
           <input name="partNumber" defaultValue={v("partNumber")} className="input" />
         </Field>
         <Field label="Unit" hint="How it's counted: ea, ft, qt, box…">
@@ -105,7 +105,7 @@ export function PartForm({ action, part }: { action: Action; part?: Part }) {
           </datalist>
         </Field>
         {!part && (
-          <Field label="On hand now" hint="Starting stock">
+          <Field label="On hand now">
             <input name="quantity" type="number" step="any" min="0" className="input w-28" />
           </Field>
         )}
@@ -133,7 +133,7 @@ export function PartForm({ action, part }: { action: Action; part?: Part }) {
           {/* An unticked box sends nothing; this hidden "false" is what's sent then. */}
           <input type="hidden" name="active" value="false" />
           <input type="checkbox" name="active" defaultChecked={part.active} className="size-4" />
-          Active (uncheck to retire this part — it keeps its history)
+          Active (untick to retire; history is kept)
         </label>
       )}
       <SubmitButton>{part ? "Save changes" : "Create part"}</SubmitButton>

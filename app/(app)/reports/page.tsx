@@ -1,6 +1,5 @@
 import { requirePermission } from "@/auth";
 import Link from "@/components/link";
-import { formatMinutes } from "@/lib/labor";
 import { formatMoney } from "@/lib/parts";
 import { laborRate, loadReport } from "@/lib/report-data";
 import { formatHours, parseRange, RANGE_PRESETS, TYPE_ORDER } from "@/lib/reports";
@@ -51,63 +50,59 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       </PageHeader>
 
       {/* Date range */}
-      <div className="mb-6 flex flex-wrap items-end gap-x-4 gap-y-3">
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Date range">
-          {RANGE_PRESETS.map((p) => {
-            const active = range.preset === p.key;
-            return (
-              <Link key={p.key} href={keep({ range: p.key })} aria-pressed={active} className="chip">
-                {p.label}
-              </Link>
-            );
-          })}
-        </div>
-        <form action="/reports" className="flex flex-wrap items-end gap-2 text-sm">
-          <input type="hidden" name="range" value="custom" />
-          <label className="flex flex-col gap-0.5">
-            <span className="text-xs text-neutral-500">From</span>
-            <input type="date" name="from" defaultValue={range.fromInput} required className="input w-auto py-1" />
-          </label>
-          <label className="flex flex-col gap-0.5">
-            <span className="text-xs text-neutral-500">To</span>
-            <input type="date" name="to" defaultValue={range.toInput} required className="input w-auto py-1" />
-          </label>
-          <label className="flex flex-col gap-0.5">
-            <span className="text-xs text-neutral-500">Labor $/h</span>
-            <input
-              type="number"
-              name="rate"
-              min={0}
-              step="any"
-              defaultValue={params.rate ?? rate ?? ""}
-              placeholder="none"
-              className="input w-24 py-1"
-            />
-          </label>
-          <button type="submit" className="btn-secondary py-1">
-            Apply
-          </button>
-        </form>
+      <div className="mb-6 flex flex-wrap items-start gap-1.5" role="group" aria-label="Date range">
+        {RANGE_PRESETS.map((p) => (
+          <Link key={p.key} href={keep({ range: p.key })} aria-pressed={range.preset === p.key} className="chip">
+            {p.label}
+          </Link>
+        ))}
+        <details className="text-sm" open={range.preset === "custom" || !!params.rate}>
+          <summary className="cursor-pointer rounded-lg px-2 py-1 text-neutral-600 select-none hover:bg-neutral-100 hover:text-ink">Other dates and labor cost</summary>
+          <div className="mt-2 rounded-xl bg-surface p-3">
+            <form action="/reports" className="flex flex-wrap items-end gap-2 text-sm">
+              <input type="hidden" name="range" value="custom" />
+              <label className="flex flex-col gap-0.5">
+                <span className="text-xs text-neutral-500">From</span>
+                <input type="date" name="from" defaultValue={range.fromInput} required className="input w-auto py-1" />
+              </label>
+              <label className="flex flex-col gap-0.5">
+                <span className="text-xs text-neutral-500">To</span>
+                <input type="date" name="to" defaultValue={range.toInput} required className="input w-auto py-1" />
+              </label>
+              <label className="flex flex-col gap-0.5">
+                <span className="text-xs text-neutral-500">Labor $/h</span>
+                <input
+                  type="number"
+                  name="rate"
+                  min={0}
+                  step="any"
+                  defaultValue={params.rate ?? rate ?? ""}
+                  placeholder="none"
+                  className="input w-24 py-1"
+                />
+              </label>
+              <button type="submit" className="btn-secondary py-1">
+                Apply
+              </button>
+            </form>
+          </div>
+        </details>
       </div>
-      <p className="-mt-3 mb-5 text-sm text-neutral-500">
-        {range.preset === "custom" ? "" : `${range.label} · `}
-        {range.fromInput} to {range.toInput}
-      </p>
 
       {/* KPI row */}
       <div className="mb-6 grid grid-cols-2 gap-4 @xl:grid-cols-3 @3xl:gap-6 @7xl:grid-cols-6">
         <StatTile
-          label="PM compliance"
+          label="PMs done on time"
           value={r.compliance.percent == null ? "—" : `${r.compliance.percent}%`}
-          detail={r.compliance.due ? `${r.compliance.onTime} of ${r.compliance.due} on time` : "No PMs due"}
+          detail={r.compliance.due ? `${r.compliance.onTime} of ${r.compliance.due}` : "No PMs due"}
           alert={r.compliance.percent != null && r.compliance.percent < 70}
           help="PM work orders due in this range that were done by their due date. Open ones past due count as missed."
         />
-        <StatTile tone="blue" label="Work orders done" value={r.completedCount} detail={`${r.createdCount} created`} />
+        <StatTile tone="blue" label="Work orders done" value={r.completedCount} />
         <StatTile
-          label="Open now"
+          label="Still open"
           value={r.openCount}
-          detail={r.overdueCount ? `${r.overdueCount} overdue` : "none overdue"}
+          detail={r.overdueCount ? `${r.overdueCount} overdue` : undefined}
           alert={r.overdueCount > 0}
           href={r.overdueCount ? "/work-orders?due=overdue" : "/work-orders"}
         />
@@ -116,19 +111,18 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           label="Downtime"
           value={formatHours(r.reliability.downHours || 0)}
           detail={`${r.reliability.failures} ${r.reliability.failures === 1 ? "breakdown" : "breakdowns"}`}
-          help="Time equipment was marked down. A breakdown is each time an asset was marked down."
+          help="Time equipment was marked down. A breakdown is each time equipment was marked down."
         />
         <StatTile
-          label="MTTR / MTBF"
+          label="Average repair time"
           value={formatHours(r.reliability.mttrHours)}
-          detail={`MTBF ${formatHours(r.reliability.mtbfHours)}`}
-          help="Mean time to repair: how long a breakdown lasts on average. Mean time between failures: running time per breakdown, per asset (calendar hours)."
+          help="How long a breakdown lasts on average (MTTR)."
         />
         <StatTile
           tone="blue"
-          label="Maintenance cost"
+          label="Cost"
           value={formatMoney(r.totalCost)}
-          detail={`${formatMoney(r.partsCost)} parts · ${formatMinutes(r.laborMinutes)} labor`}
+          detail={r.rate == null ? "parts only" : "parts and labor"}
           help={r.rate == null ? "Parts only. Enter a labor rate to include labor." : `Parts plus labor at ${formatMoney(r.rate)}/h.`}
         />
       </div>
@@ -147,7 +141,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             emptyText="No work orders completed in this range."
           />
         </Card>
-        <Card title="PM compliance over time">
+        <Card title="PMs done on time (%)">
           <StackedColumns
             series={COMPLIANCE_SERIES}
             max={100}
@@ -161,7 +155,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             emptyText="No PMs were due in this range."
           />
         </Card>
-        <Card title="Downtime by asset">
+        <Card title="Downtime by equipment">
           <BarList
             series={DOWNTIME_SERIES}
             rows={byDowntime.map((a) => ({
@@ -173,7 +167,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             emptyText="No downtime in this range."
           />
         </Card>
-        <Card title={r.rate == null ? "Parts cost by asset" : "Cost by asset"} actions={r.rate != null && <Legend series={COST_SERIES} />}>
+        <Card title={r.rate == null ? "Parts cost by equipment" : "Cost by equipment"} actions={r.rate != null && <Legend series={COST_SERIES} />}>
           <BarList
             series={r.rate == null ? COST_SERIES.slice(0, 1) : COST_SERIES}
             rows={top(8).map((a) => ({
@@ -188,26 +182,22 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         </Card>
       </div>
 
-      {/* Per-asset table */}
+      {/* Per-equipment table */}
       <div className="mt-6">
-        <Card title="By asset">
+        <Card title="By equipment">
           {r.perAsset.length === 0 ? (
             <p className="text-sm text-neutral-500">No maintenance activity in this range.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="table min-w-[56rem] tabular-nums">
+              <table className="table tabular-nums">
                 <thead>
                   <tr>
-                    <th>Asset</th>
-                    <th className="text-right">WOs done</th>
-                    <th className="text-right">PM on time</th>
+                    <th>Equipment</th>
+                    <th className="text-right">Work done</th>
+                    <th className="text-right">PMs on time</th>
                     <th className="text-right">Breakdowns</th>
                     <th className="text-right">Downtime</th>
-                    <th className="text-right">MTTR</th>
-                    <th className="text-right">MTBF</th>
-                    <th className="text-right">Labor</th>
-                    <th className="text-right">Parts</th>
-                    <th className="text-right">Total cost</th>
+                    <th className="text-right">Cost</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -217,24 +207,17 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                         <Link href={`/assets/${a.asset.id}`} className="link">
                           {a.asset.name}
                         </Link>
-                        <div className="text-xs text-neutral-500">{[a.asset.assetTag, a.asset.location?.name].filter(Boolean).join(" · ")}</div>
                       </td>
-                      <td className="text-right">{a.completed}</td>
-                      <td className="text-right">
-                        {a.compliance.percent == null ? "—" : `${a.compliance.percent}%`}
-                        {a.compliance.due > 0 && <div className="text-xs text-neutral-500">{`${a.compliance.onTime}/${a.compliance.due}`}</div>}
-                      </td>
-                      <td className="text-right">{a.failures}</td>
-                      <td className="text-right">{a.downHours ? formatHours(a.downHours) : "—"}</td>
-                      <td className="text-right">{formatHours(a.mttrHours)}</td>
-                      <td className="text-right">{formatHours(a.mtbfHours)}</td>
-                      <td className="text-right">{a.laborMinutes ? formatMinutes(a.laborMinutes) : "—"}</td>
-                      <td className="text-right">{a.partsCost ? formatMoney(a.partsCost) : "—"}</td>
-                      <td className="text-right font-medium">{a.totalCost ? formatMoney(a.totalCost) : "—"}</td>
+                      <td className="text-right">{a.completed || ""}</td>
+                      <td className="text-right">{a.compliance.percent == null ? "" : `${a.compliance.percent}%`}</td>
+                      <td className="text-right">{a.failures || ""}</td>
+                      <td className="text-right">{a.downHours ? formatHours(a.downHours) : ""}</td>
+                      <td className="text-right">{a.totalCost ? formatMoney(a.totalCost) : ""}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              <p className="mt-3 text-xs text-neutral-500">Labor hours and time between breakdowns (MTBF) are in the Excel export, under More.</p>
             </div>
           )}
         </Card>

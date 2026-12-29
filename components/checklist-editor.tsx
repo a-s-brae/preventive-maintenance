@@ -81,7 +81,7 @@ export function ChecklistEditor({
           ))}
         </ol>
         <p className="text-xs text-neutral-500">
-          Follows the “{template.name}” template: changing the template changes this PM too. Pick “None — custom checklist” to edit it here instead.
+          Changing the template changes this PM too. To edit it here, pick “None”.
         </p>
       </div>
     );

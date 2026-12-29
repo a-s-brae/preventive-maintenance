@@ -25,10 +25,10 @@ export default async function ImportPartsPage() {
               at, Vendor, Active.
             </li>
             <li>
-              Rows whose <strong>part number</strong> (or, without numbers, name) matches an existing part update it; the rest are added.
+              A row with the same <strong>part number</strong> (or name, if it has no number) as an existing part updates it. The rest are added.
             </li>
             <li>
-              <strong>On hand</strong> sets the stock count. A change is recorded in the part’s stock history as a count from the import.
+              <strong>On hand</strong> sets the stock count. Changes show in the part’s history.
             </li>
             <li>Save as CSV, pick it here and check the preview. Nothing changes until you click Import.</li>
           </ol>

@@ -3,10 +3,10 @@ import type { RequestStatus } from "@prisma/client";
 import { requirePermission } from "@/auth";
 import { db } from "@/lib/db";
 import { can } from "@/lib/permissions";
-import { formatDateTime, requestNumber } from "@/lib/downtime";
+import { formatDateTime } from "@/lib/downtime";
 import { userLabel } from "@/lib/queries";
-import { PRIORITY_LABEL, woNumber } from "@/lib/work-orders";
-import { ButtonLink, Card, DownBadge, Empty, PageHeader, PriorityText, RequestStatusBadge, Tabs } from "@/components/ui";
+import { woNumber } from "@/lib/work-orders";
+import { ButtonLink, Card, DownBadge, Empty, PageHeader, RequestStatusBadge, Tabs } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,6 @@ const VIEWS = [
   { key: "rejected", label: "Rejected", status: "REJECTED" },
   { key: "all", label: "All", status: null },
 ] as const;
-
 
 export default async function RequestsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const user = await requirePermission("report");
@@ -48,11 +47,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
       <Card>
         {requests.length === 0 ? (
           <Empty>
-            {view.key !== "pending"
-              ? "No requests here."
-              : can(user.role, "review")
-                ? "Nothing waiting for review. When someone reports a problem, it shows up here to approve or turn down."
-                : "Nothing waiting for review."}
+            {view.key !== "pending" ? "No requests here." : "Nothing waiting for review."}
           </Empty>
         ) : (
           <div className="overflow-x-auto">
@@ -60,10 +55,10 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
               <thead>
                 <tr>
                   <th>Request</th>
-                  <th>Equipment / place</th>
-                  <th>Reported</th>
-                  <th>Urgency</th>
-                  <th>Status</th>
+                  <th className="max-sm:hidden">Reported</th>
+                  {/* Each of the other tabs is one status. */}
+                  {!view.status && <th>Status</th>}
+                  {view.key !== "pending" && view.key !== "rejected" && <th>Work order</th>}
                 </tr>
               </thead>
               <tbody>
@@ -73,27 +68,36 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
                       <Link href={`/requests/${r.id}`} className="link">
                         {r.title}
                       </Link>
-                      <div className="flex items-center gap-2 text-xs text-neutral-500">
-                        {requestNumber(r.number)}
-                        {r.assetDown && <DownBadge />}
+                      {r.assetDown && (
+                        <span className="ml-2">
+                          <DownBadge />
+                        </span>
+                      )}
+                      {r.priority === "HIGH" && <span className="ml-2 text-xs font-semibold whitespace-nowrap text-red-700">High priority</span>}
+                      <div className="mt-0.5 text-xs text-neutral-500">{r.asset?.name ?? r.location?.name ?? "No equipment given"}</div>
+                      <div className="mt-0.5 text-xs text-neutral-500 sm:hidden">
+                        {formatDateTime(r.createdAt)}
+                        {r.requestedBy && r.requestedById !== user.id && ` · ${userLabel(r.requestedBy)}`}
                       </div>
                     </td>
-                    <td className="text-neutral-600">{r.asset?.name ?? r.location?.name ?? "—"}</td>
-                    <td className="whitespace-nowrap text-neutral-600">
-                      {formatDateTime(r.createdAt)}
-                      <div className="text-xs">{r.requestedBy ? userLabel(r.requestedBy) : ""}</div>
+                    <td className="text-neutral-600 max-sm:hidden">
+                      <span className="whitespace-nowrap">{formatDateTime(r.createdAt)}</span>
+                      {r.requestedBy && r.requestedById !== user.id && <div className="mt-0.5 text-xs text-neutral-500">{userLabel(r.requestedBy)}</div>}
                     </td>
-                    <td title={PRIORITY_LABEL[r.priority]}>
-                      <PriorityText priority={r.priority} />
-                    </td>
-                    <td className="whitespace-nowrap">
-                      <RequestStatusBadge status={r.status} />
-                      {r.workOrder && (
-                        <Link href={`/work-orders/${r.workOrder.id}`} className="link ml-2 text-xs">
-                          {woNumber(r.workOrder.number)}
-                        </Link>
-                      )}
-                    </td>
+                    {!view.status && (
+                      <td>
+                        <RequestStatusBadge status={r.status} />
+                      </td>
+                    )}
+                    {view.key !== "pending" && view.key !== "rejected" && (
+                      <td>
+                        {r.workOrder && (
+                          <Link href={`/work-orders/${r.workOrder.id}`} className="link">
+                            {woNumber(r.workOrder.number)}
+                          </Link>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

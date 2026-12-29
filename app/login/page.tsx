@@ -107,9 +107,9 @@ function Mark({ white = false, className = "" }: { white?: boolean; className?: 
 }
 
 const POINTS: [IconName, string, string][] = [
-  ["repeat", "Planned maintenance on time", "PM schedules turn into work orders by themselves when they come due."],
-  ["alert", "Problems reported in a minute", "Anyone can report one — or scan the QR code on a machine."],
-  ["clipboard", "Every job on record", "Checklists, time, parts and photos, ready for audits and reports."],
+  ["repeat", "Planned maintenance on time", "Work orders appear by themselves when they're due."],
+  ["alert", "Problems reported in a minute", "Anyone can report one, or scan the QR code on a machine."],
+  ["clipboard", "Every job on record", "Checklists, time, parts and photos."],
 ];
 
 /** What the system is, beside the form on wide screens. */

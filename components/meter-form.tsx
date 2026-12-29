@@ -23,15 +23,15 @@ export function CorrectMeterForm({ action, meterUnit, last }: { action: Action; 
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} className="link min-h-11 text-sm sm:min-h-6">
-        Last reading wrong? Correct it
+        Correct last reading
       </button>
     );
   }
   return (
     <ActionForm action={action} className="space-y-2" onSaved={() => setOpen(false)}>
       <Field
-        label={`Right reading, instead of ${formatNumber(last)} (${meterUnit})`}
-        hint="PM schedules counted from the wrong number are put right too, and PM work orders it opened that nobody has started are removed."
+        label={`Correct reading (${meterUnit}), was ${formatNumber(last)}`}
+        hint="Also fixes PM schedules that used the wrong number, and removes PM work orders it opened that nobody has started."
       >
         <input name="value" type="number" step="any" min={0} required autoFocus className="input" />
       </Field>

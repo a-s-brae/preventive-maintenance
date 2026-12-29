@@ -11,7 +11,10 @@ it("names sections by their group, and pages by their section", () => {
   expect(trail("/work-orders/calendar")).toBe("Work orders / Calendar");
   expect(trail("/history")).toBe("Work orders / Completed");
   expect(trail("/locations")).toBe("Equipment / Locations");
-  expect(trail("/assets/new")).toBe("Equipment / New asset");
+  expect(trail("/locations/abc123")).toBe("Locations / Location");
+  expect(crumbs("/checklists/abc/edit", "ADMIN")[0].href).toBe("/checklists");
+  expect(trail("/assets/abc123")).toBe("Equipment / Details");
+  expect(trail("/assets/new")).toBe("Equipment / New equipment");
   expect(trail("/assets/abc/tasks/new")).toBe("Equipment / New PM schedule");
   expect(trail("/tasks/abc/edit")).toBe("PM schedules / Edit PM schedule");
   expect(trail("/requests/new")).toBe("Requests / Report a problem");

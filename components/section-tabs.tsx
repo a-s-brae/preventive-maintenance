@@ -1,5 +1,5 @@
 // The tabs inside each sidebar section, so related pages sit together:
-// one "Work orders" link instead of four, "Equipment" for assets and locations,
+// one "Work orders" link instead of four, "Equipment" for equipment and locations,
 // "PM schedules" for schedules and checklist templates.
 import { Tabs } from "./ui";
 
@@ -24,7 +24,7 @@ export function EquipmentTabs({ active }: { active: "assets" | "locations" }) {
       label="Equipment"
       active={active}
       tabs={[
-        { key: "assets", label: "Assets", href: "/assets" },
+        { key: "assets", label: "All equipment", href: "/assets" },
         { key: "locations", label: "Locations", href: "/locations" },
       ]}
     />

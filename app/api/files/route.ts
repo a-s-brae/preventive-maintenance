@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { ALLOWED_TYPES, MAX_BYTES, pieceLength } from "@/lib/files";
 import { can } from "@/lib/permissions";
 
-/** Upload a photo or PDF to a work order or an asset, one piece per request
+/** Upload a photo or PDF to a work order or equipment, one piece per request
  *  (lib/files.ts). It's attached when its last piece arrives. */
 export async function POST(req: Request) {
   const user = await currentUser();
@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   const workOrderId = String(form.get("workOrderId") ?? "") || null;
   const assetId = String(form.get("assetId") ?? "") || null;
   if (!(file instanceof File)) return Response.json({ error: "No file" }, { status: 400 });
-  if (!workOrderId === !assetId) return Response.json({ error: "Attach it to a work order or an asset" }, { status: 400 });
+  if (!workOrderId === !assetId) return Response.json({ error: "Attach it to a work order or equipment" }, { status: 400 });
   const type = String(form.get("type") ?? "");
   const size = Number(form.get("size"));
   const part = Number(form.get("part"));

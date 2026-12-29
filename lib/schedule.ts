@@ -9,6 +9,8 @@
 //   FIXED      — due on a fixed calendar: startDate, startDate + 1 interval, …
 //                however early or late each one was done
 
+import { formatDate, formatNumber } from "./forms";
+
 export type IntervalUnit = "DAY" | "WEEK" | "MONTH" | "YEAR";
 export type ScheduleBasis = "COMPLETION" | "FIXED";
 export type DueStatus = "OVERDUE" | "DUE_SOON" | "OK" | "NO_SCHEDULE";
@@ -145,6 +147,27 @@ export function compareDue(a: DueInfo, b: DueInfo): number {
   const byStatus = STATUS_RANK[a.status] - STATUS_RANK[b.status];
   if (byStatus !== 0) return byStatus;
   return (a.daysLeft ?? Infinity) - (b.daysLeft ?? Infinity);
+}
+
+/** The short version of when something is due, for lists: "9 days late", "in 3 days or 40 hours left".
+ *  Once a limit has passed, only that one is named. Far-off dates show as dates. */
+export function dueLabel(p: { date: Date | null; daysLeft: number | null; meter: number | null; meterLeft: number | null; meterUnit: string | null }): string {
+  const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
+  const unit = p.meterUnit ?? "units";
+  const late: string[] = [];
+  const ahead: string[] = [];
+  if (p.date) {
+    const d = p.daysLeft;
+    if (d != null && d < 0) late.push(`${days(-d)} late`);
+    else ahead.push(d == null || d > 14 ? formatDate(p.date) : d === 0 ? "today" : `in ${days(d)}`);
+  }
+  if (p.meter != null) {
+    if (p.meterLeft == null) ahead.push(`at ${formatNumber(p.meter)} ${unit}`);
+    else if (p.meterLeft > 0) ahead.push(`${formatNumber(p.meterLeft)} ${unit} left`);
+    else late.push(p.meterLeft === 0 ? `at its ${formatNumber(p.meter)} ${unit} limit` : `${formatNumber(-p.meterLeft)} ${unit} over`);
+  }
+  const text = (late.length ? late.join(", ") : ahead.join(" or ")) || "no due date";
+  return text[0].toUpperCase() + text.slice(1);
 }
 
 export function describeInterval(

@@ -105,7 +105,7 @@ export async function saveAsset(assetId: string | null, _prev: FormState, fd: Fo
   };
   if (assetId && data.parentId) {
     const all = await db.asset.findMany({ select: { id: true, parentId: true, name: true } });
-    if (wouldCycle(all, assetId, data.parentId)) return { error: "An asset can't sit under itself or one of its own sub-assets", field: "parentId" };
+    if (wouldCycle(all, assetId, data.parentId)) return { error: "Equipment can't sit under itself or anything already under it", field: "parentId" };
   }
 
   let id: string;
@@ -538,7 +538,7 @@ export async function deleteLocation(locationId: string, _prev: FormState, _fd: 
   if (loc._count.children || loc._count.assets) {
     const removed = await db.asset.count({ where: { locationId, status: "RETIRED" } });
     const where = removed ? ` (${removed} removed: find ${removed === 1 ? "it" : "them"} with Show removed on the Equipment page)` : "";
-    return { error: `Move its ${loc._count.children} sub-location(s) and ${loc._count.assets} asset(s) somewhere else first${where}` };
+    return { error: `Move its ${loc._count.children} sub-location(s) and ${loc._count.assets} piece(s) of equipment somewhere else first${where}` };
   }
   await db.location.delete({ where: { id: locationId } });
   revalidatePath("/", "layout");

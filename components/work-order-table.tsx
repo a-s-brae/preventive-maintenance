@@ -2,35 +2,32 @@ import Link from "@/components/link";
 import { parseResults, summarize } from "@/lib/checklist";
 import { formatDate } from "@/lib/forms";
 import { userLabel, type WorkOrderRow } from "@/lib/queries";
-import { TYPE_LABEL, woNumber } from "@/lib/work-orders";
-import { Empty, PriorityText, StatusBadge, WoDueText, WoStatusBadge } from "./ui";
+import { woNumber } from "@/lib/work-orders";
+import { DueLabel, Empty, WoStatusBadge } from "./ui";
 
 /** Open work orders: what's due, with urgency. Cards on phones, a table otherwise. */
 export function OpenWorkOrderList({ rows, showAsset = true, empty }: { rows: WorkOrderRow[]; showAsset?: boolean; empty: string }) {
   if (rows.length === 0) return <Empty>{empty}</Empty>;
   return (
     <>
-      <ul className="divide-y divide-neutral-100 sm:hidden">
+      <ul className="divide-y divide-neutral-200/70 sm:hidden">
         {rows.map((wo) => (
-          <li key={wo.id} className="py-3">
-            <Link href={`/work-orders/${wo.id}`} className="block">
+          <li key={wo.id}>
+            <Link href={`/work-orders/${wo.id}`} className="block py-3">
               <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-xs text-neutral-500">
-                    {woNumber(wo.number)} · {TYPE_LABEL[wo.type]}
-                  </div>
-                  <div className="font-medium">{wo.title}</div>
-                  {showAsset && <div className="text-sm text-accent-700">{wo.asset.name}</div>}
-                </div>
-                <div className="flex shrink-0 flex-col items-end gap-1">
-                  <DueBadge row={wo} />
-                  <WoStatusBadge status={wo.status} />
-                </div>
+                <span className="min-w-0 font-medium">{wo.title}</span>
+                <span className="max-w-[45%] shrink-0 text-right">
+                  <Due row={wo} />
+                </span>
               </div>
-              <div className="mt-1 flex flex-wrap justify-between gap-x-3 text-sm text-neutral-600">
-                <WoDueText dueDate={wo.dueDate} dueMeter={wo.dueMeter} daysLeft={wo.due.daysLeft} meterLeft={wo.due.meterLeft} meterUnit={wo.asset.meterUnit} />
-                <span className="ml-auto">{userLabel(wo.assignedTo)}</span>
-              </div>
+              <div className="mt-0.5 text-sm text-neutral-600">{showAsset ? wo.asset.name : woNumber(wo.number)}</div>
+              {(wo.priority === "HIGH" || wo.status !== "OPEN" || wo.assignedTo) && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 text-xs text-neutral-500">
+                  {wo.priority === "HIGH" && <HighPriority />}
+                  {wo.status !== "OPEN" && <WoStatusBadge status={wo.status} />}
+                  {wo.assignedTo && <span>{userLabel(wo.assignedTo)}</span>}
+                </div>
+              )}
             </Link>
           </li>
         ))}
@@ -39,11 +36,9 @@ export function OpenWorkOrderList({ rows, showAsset = true, empty }: { rows: Wor
         <table className="table">
           <thead>
             <tr>
-              <th>Due</th>
               <th>Work order</th>
-              {showAsset && <th>Asset</th>}
+              <th>Due</th>
               <th>Status</th>
-              <th>Priority</th>
               <th>Assigned to</th>
             </tr>
           </thead>
@@ -51,34 +46,23 @@ export function OpenWorkOrderList({ rows, showAsset = true, empty }: { rows: Wor
             {rows.map((wo) => (
               <tr key={wo.id}>
                 <td>
-                  <DueBadge row={wo} />
-                  <div className="mt-1 text-xs text-neutral-600">
-                    <WoDueText dueDate={wo.dueDate} dueMeter={wo.dueMeter} daysLeft={wo.due.daysLeft} meterLeft={wo.due.meterLeft} meterUnit={wo.asset.meterUnit} />
-                  </div>
-                </td>
-                <td>
                   <Link href={`/work-orders/${wo.id}`} className="link">
                     {wo.title}
                   </Link>
-                  <div className="text-xs text-neutral-500">
-                    {woNumber(wo.number)} · {TYPE_LABEL[wo.type]}
-                  </div>
+                  {wo.priority === "HIGH" && (
+                    <span className="ml-2">
+                      <HighPriority />
+                    </span>
+                  )}
+                  <Sub row={wo} showAsset={showAsset} />
                 </td>
-                {showAsset && (
-                  <td>
-                    <Link href={`/assets/${wo.asset.id}`} className="link">
-                      {wo.asset.name}
-                    </Link>
-                    <div className="text-xs text-neutral-500">{wo.asset.location?.name}</div>
-                  </td>
-                )}
+                <td>
+                  <Due row={wo} />
+                </td>
                 <td>
                   <WoStatusBadge status={wo.status} />
                 </td>
-                <td>
-                  <PriorityText priority={wo.priority} />
-                </td>
-                <td className="text-neutral-600">{userLabel(wo.assignedTo)}</td>
+                <td className={wo.assignedTo ? "text-neutral-700" : "text-neutral-500"}>{userLabel(wo.assignedTo)}</td>
               </tr>
             ))}
           </tbody>
@@ -88,9 +72,30 @@ export function OpenWorkOrderList({ rows, showAsset = true, empty }: { rows: Wor
   );
 }
 
-function DueBadge({ row }: { row: WorkOrderRow }) {
-  // No badge without a due date; the due text already says "No due date".
-  return row.due.status === "NO_SCHEDULE" ? null : <StatusBadge status={row.due.status} />;
+function Due({ row }: { row: WorkOrderRow }) {
+  return <DueLabel status={row.due.status} date={row.dueDate} daysLeft={row.due.daysLeft} meter={row.dueMeter} meterLeft={row.due.meterLeft} meterUnit={row.asset.meterUnit} />;
+}
+
+/** The only priority worth a word in a list; the rest is on the work order. */
+function HighPriority() {
+  return <span className="text-xs font-semibold whitespace-nowrap text-red-700">High priority</span>;
+}
+
+/** The small line under a title: the equipment and the work order's number. */
+function Sub({ row, showAsset }: { row: CompletedRow; showAsset: boolean }) {
+  return (
+    <div className="mt-0.5 text-xs text-neutral-500">
+      {showAsset && (
+        <>
+          <Link href={`/assets/${row.asset.id}`} className="hover:text-ink hover:underline">
+            {row.asset.name}
+          </Link>
+          {" · "}
+        </>
+      )}
+      {woNumber(row.number)}
+    </div>
+  );
 }
 
 type CompletedRow = Omit<WorkOrderRow, "due">;
@@ -103,49 +108,32 @@ export function CompletedWorkOrderTable({ rows, showAsset = true }: { rows: Comp
       <table className="table">
         <thead>
           <tr>
-            <th>Done</th>
             <th>Work order</th>
-            {showAsset && <th>Asset</th>}
+            <th>Done</th>
             <th>By</th>
-            <th>Checklist</th>
             <th>Notes</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((wo) => {
             const s = summarize(parseResults(wo.checklistResults));
+            const skipped = s.total - s.answered;
             return (
               <tr key={wo.id}>
-                <td className="whitespace-nowrap">{formatDate(wo.completedAt)}</td>
                 <td>
                   <Link href={`/work-orders/${wo.id}`} className="link">
                     {wo.title}
                   </Link>
-                  <div className="text-xs text-neutral-500">
-                    {woNumber(wo.number)} · {TYPE_LABEL[wo.type]}
-                  </div>
+                  <Sub row={wo} showAsset={showAsset} />
                 </td>
-                {showAsset && (
-                  <td>
-                    <Link href={`/assets/${wo.asset.id}`} className="link">
-                      {wo.asset.name}
-                    </Link>
-                  </td>
-                )}
+                <td className="whitespace-nowrap">{formatDate(wo.completedAt)}</td>
                 <td className="text-neutral-600">{userLabel(wo.completedBy)}</td>
-                <td className="text-xs whitespace-nowrap">
-                  {s.total === 0 ? (
-                    <span className="text-neutral-400">—</span>
-                  ) : (
-                    <>
-                      <span className={s.answered < s.total ? "text-amber-700" : "text-neutral-600"}>
-                        {s.answered}/{s.total} done
-                      </span>
-                      {s.failed > 0 && <span className="ml-1 font-medium text-red-700">· {s.failed} {s.failed === 1 ? "problem" : "problems"}</span>}
-                    </>
-                  )}
+                <td className="max-w-xs text-neutral-600">
+                  {/* A checklist that went fine needs no words. */}
+                  {s.failed > 0 && <div className="font-medium text-red-700">{s.failed === 1 ? "1 problem" : `${s.failed} problems`} found</div>}
+                  {skipped > 0 && <div className="text-amber-700">{skipped === 1 ? "1 check" : `${skipped} checks`} skipped</div>}
+                  {wo.completionNotes && <div className="line-clamp-2">{wo.completionNotes}</div>}
                 </td>
-                <td className="max-w-xs whitespace-pre-wrap text-neutral-600">{wo.completionNotes ?? ""}</td>
               </tr>
             );
           })}

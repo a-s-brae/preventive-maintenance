@@ -12,9 +12,9 @@ export interface Step {
 /** Doing a work order, start to finish. */
 export const WORK_ORDER_STEPS: Step[] = [
   { icon: "clipboard", title: "Open it", text: "From Needs attention on the dashboard, or Work orders → Assigned to me." },
-  { icon: "play", title: "Start work", text: "Press Start work — or ⏱ Start timer to log your time as you go. Everyone sees it's In progress, and it's yours if nobody had it." },
-  { icon: "list", title: "Work the checklist", text: "Answers save as you go. Add the parts you used, and photos." },
-  { icon: "check", title: "Mark it complete", text: "Say what you did. For a PM, the next one is scheduled by itself." },
+  { icon: "play", title: "Start work", text: "Press Start work, or ⏱ Start timer to log your time too. If nobody had it, it's now yours." },
+  { icon: "list", title: "Work the checklist", text: "Answers save as you go. Add parts used and photos." },
+  { icon: "check", title: "Mark it complete", text: "Say what you did. If it's a PM, the next one is scheduled for you." },
 ];
 
 /** What happens to a reported problem. */
@@ -71,9 +71,9 @@ const arrow = (name: "arrowRight" | "arrowDown", className = "") => (
 /** Where work orders come from and where they go. */
 export function WorkFlow() {
   const pm = <Node icon="repeat" title="PM schedule" text="comes due by date or hours" />;
-  const request = <Node icon="alert" title="Request" text="a problem someone reported, approved by an admin" />;
+  const request = <Node icon="alert" title="Request" text="a reported problem an admin approved" />;
   const wo = <Node icon="clipboard" title="Work order" text="checklist, time, parts, photos" strong />;
-  const done = <Node icon="check" title="Done" text="in the history and reports; next PM scheduled" />;
+  const done = <Node icon="check" title="Done" text="kept in history; next PM scheduled" />;
   return (
     <div className="@container" role="img" aria-label="PM schedules and approved requests become work orders; done work goes into the history and reports.">
       {/* Across, when there's room */}
@@ -104,8 +104,8 @@ export function WorkFlow() {
 /** What the colours and marks on the screens mean. */
 export function Legend() {
   const rows: [React.ReactNode, string][] = [
-    [<Dot key="o" color="bg-red-500" text="text-red-700" label="Overdue" />, "Past its due date. Do these first."],
-    [<Dot key="s" color="bg-amber-400" text="text-amber-700" label="Due soon" />, "Due within the week, or close on hours."],
+    [<span key="o" className="text-sm font-medium text-red-700">9 days late</span>, "Overdue. Do these first."],
+    [<span key="s" className="text-sm font-medium text-amber-700">In 3 days</span>, "Due soon: within the week, or close on hours."],
     [
       <span key="d" className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 ring-1 ring-red-200 ring-inset">
         <span className="size-1.5 rounded-full bg-red-500" />
@@ -113,7 +113,7 @@ export function Legend() {
       </span>,
       "The machine has stopped. Mark it back up when it runs again.",
     ],
-    [<span key="h" className="text-xs font-semibold text-red-700">High</span>, "Priority: High, Medium or Low."],
+    [<span key="h" className="text-xs font-semibold text-red-700">High priority</span>, "Do these before other work due the same day."],
     [
       <span key="b" className="min-w-5 rounded-md bg-red-50 px-1.5 text-center text-xs leading-5 font-medium text-red-700">
         3
@@ -130,14 +130,5 @@ export function Legend() {
         </div>
       ))}
     </dl>
-  );
-}
-
-function Dot({ color, text, label }: { color: string; text: string; label: string }) {
-  return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${text}`}>
-      <span className={`size-1.5 rounded-full ${color}`} />
-      {label}
-    </span>
   );
 }

@@ -102,7 +102,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           {(["overdue", "open", "planned", "done"] as const).map((k) => (
             <span key={k} className="flex items-center gap-1.5">
               <span className={`inline-block h-3 w-5 rounded ${KIND_STYLE[k]}`} />
-              {{ overdue: "Overdue", open: "Open work order", planned: "Planned PM", done: "Completed" }[k]}
+              {{ overdue: "Overdue", open: "Open", planned: "Planned PM", done: "Completed" }[k]}
             </span>
           ))}
         </div>

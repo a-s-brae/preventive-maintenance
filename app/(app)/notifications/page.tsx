@@ -43,7 +43,7 @@ export default async function NotificationsPage() {
       <Card>
         {items.length === 0 ? (
           <p className="py-6 text-center text-sm text-neutral-500">
-            Nothing yet. You’ll see work assigned to you, updates on your requests{can(me.role, "review") ? ", new requests and low stock" : ""} here.
+            Nothing yet.
           </p>
         ) : (
           <ul className="-my-2 divide-y divide-neutral-100">

@@ -6,7 +6,7 @@ import { computeDue, daysUntil, USAGE_DUE_SOON_FRACTION, type DueStatus } from "
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
-export const STATUS_LABEL = { OPEN: "Open", IN_PROGRESS: "In progress", ON_HOLD: "On hold", COMPLETE: "Complete" } as const;
+export const STATUS_LABEL = { OPEN: "Not started", IN_PROGRESS: "In progress", ON_HOLD: "On hold", COMPLETE: "Complete" } as const;
 export const PRIORITY_LABEL = { NONE: "None", LOW: "Low", MEDIUM: "Medium", HIGH: "High" } as const;
 export const TYPE_LABEL = { PM: "PM", REPAIR: "Repair", INSPECTION: "Inspection" } as const;
 

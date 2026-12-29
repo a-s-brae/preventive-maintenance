@@ -32,7 +32,6 @@ export function ImportForm({ kind, preview, run, listHref }: { kind: ImportKind;
   const [done, setDone] = useState<Awaited<ReturnType<Run>> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const noun = kind.slice(0, -1);
 
   const check = async (text: string) => {
     setError(null);
@@ -79,12 +78,12 @@ export function ImportForm({ kind, preview, run, listHref }: { kind: ImportKind;
     return (
       <div className="space-y-4">
         <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900 ring-1 ring-emerald-200">
-          Imported: <strong>{done.created}</strong> new {done.created === 1 ? noun : `${noun}s`}, <strong>{done.updated}</strong> updated
+          Imported: <strong>{done.created}</strong> new, <strong>{done.updated}</strong> updated
           {done.locationsCreated ? `, ${done.locationsCreated} new location${done.locationsCreated === 1 ? "" : "s"}` : ""}.
         </p>
         <div className="flex gap-2">
           <Link href={listHref} className="btn-primary">
-            Go to {kind === "schedules" ? "PM schedules" : kind}
+            Go to {kind === "schedules" ? "PM schedules" : kind === "assets" ? "equipment" : kind}
           </Link>
           <button type="button" className="btn-secondary" onClick={() => pick(undefined)}>
             Import another file
@@ -159,9 +158,9 @@ export function ImportForm({ kind, preview, run, listHref }: { kind: ImportKind;
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <button type="button" onClick={doImport} disabled={pending || importable === 0} className="btn-primary">
-                  {pending ? "Importing…" : `Import ${importable} ${importable === 1 ? noun : `${noun}s`}`}
+                  {pending ? "Importing…" : `Import ${importable} ${importable === 1 ? "row" : "rows"}`}
                 </button>
-                {result.summary.skip > 0 && <span className="text-sm text-neutral-600">Skipped rows aren’t imported. Fix them in the file and import it again.</span>}
+                {result.summary.skip > 0 && <span className="text-sm text-neutral-600">Fix skipped rows in the file, then import it again.</span>}
               </div>
             </>
           )}

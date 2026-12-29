@@ -40,10 +40,10 @@ export function WorkOrderForm({
                 <option value="INSPECTION">Inspection</option>
               </select>
             </Field>
-            <Field label="Asset *">
+            <Field label="Equipment *">
               <select name="assetId" required defaultValue={assets.some((a) => a.id === assetId) ? assetId : ""} className="input">
                 <option value="" disabled>
-                  Pick an asset…
+                  Pick one…
                 </option>
                 {assets.map((a) => (
                   <option key={a.id} value={a.id}>
@@ -90,7 +90,7 @@ export function WorkOrderForm({
       {!workOrder && (
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="assetDown" className="size-4" />
-          The asset is <strong className="font-medium text-red-700">down</strong> right now (starts logging downtime)
+          Equipment is <strong className="font-medium text-red-700">down</strong> now (starts logging downtime)
         </label>
       )}
       <SubmitButton>{workOrder ? "Save changes" : "Create work order"}</SubmitButton>

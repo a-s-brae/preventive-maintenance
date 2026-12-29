@@ -29,7 +29,6 @@ export interface ReportRange {
   /** Start of the day after the last day, exclusive. */
   to: Date;
   preset: RangePreset;
-  label: string;
   /** YYYY-MM-DD of the first and last day, for date inputs and file names. */
   fromInput: string;
   toInput: string;
@@ -47,11 +46,10 @@ function parseYmd(s: string | undefined): Date | null {
 export function parseRange(params: { range?: string; from?: string; to?: string }, now: Date = new Date()): ReportRange {
   const today = startOfDay(now);
   const tomorrow = new Date(today.getTime() + DAY);
-  const make = (from: Date, to: Date, preset: RangePreset, label: string): ReportRange => ({
+  const make = (from: Date, to: Date, preset: RangePreset): ReportRange => ({
     from,
     to,
     preset,
-    label,
     fromInput: ymd(from),
     toInput: ymd(new Date(to.getTime() - DAY)),
   });
@@ -60,11 +58,11 @@ export function parseRange(params: { range?: string; from?: string; to?: string 
   const to = parseYmd(params.to);
   if (params.range === "custom" && from && to) {
     const [a, b] = from <= to ? [from, to] : [to, from];
-    return make(a, new Date(b.getTime() + DAY), "custom", `${ymd(a)} to ${ymd(b)}`);
+    return make(a, new Date(b.getTime() + DAY), "custom");
   }
-  if (params.range === "ytd") return make(new Date(Date.UTC(today.getUTCFullYear(), 0, 1)), tomorrow, "ytd", "This year");
+  if (params.range === "ytd") return make(new Date(Date.UTC(today.getUTCFullYear(), 0, 1)), tomorrow, "ytd");
   const preset = RANGE_PRESETS.find((p) => p.key === params.range && p.key !== "ytd") ?? RANGE_PRESETS[1];
-  return make(new Date(tomorrow.getTime() - Number(preset.key) * DAY), tomorrow, preset.key, preset.label);
+  return make(new Date(tomorrow.getTime() - Number(preset.key) * DAY), tomorrow, preset.key);
 }
 
 const inRange = (d: Date | null | undefined, r: Pick<ReportRange, "from" | "to">) => !!d && d >= r.from && d < r.to;

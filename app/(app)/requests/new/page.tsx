@@ -13,9 +13,6 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
   return (
     <>
       <PageHeader title="Report a problem" />
-      <p className="-mt-3 mb-6 max-w-2xl text-sm text-neutral-600">
-        Tell maintenance what's wrong. Someone will review it and turn it into a work order.
-      </p>
       {removed && (
         <p className="mb-5 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
           <strong>{removed.name} is marked as removed.</strong> If it&apos;s still in use, say so in the details, and whether it&apos;s down. Leave the equipment blank.

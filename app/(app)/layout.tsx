@@ -29,7 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       signOutAction={signOutAction}
       rail={rail && <RightRail data={rail} canManagePeople={can(user.role, "people")} />}
       initialSidebar={jar.get("pm-sidebar")?.value !== "closed"}
-      initialRail={(["open", "closed"] as const).find((v) => v === jar.get("pm-rail")?.value) ?? "auto"}
+      initialRail={jar.get("pm-rail")?.value === "open"}
       welcome={needsWelcome({ role: user.role, welcomedAs: me?.welcomedAs ?? null })}
     >
       {children}

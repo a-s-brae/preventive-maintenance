@@ -42,13 +42,13 @@ export default async function RemoveEquipmentPage({ params }: { params: Promise<
                   {its} ({open} {open === 1 ? "work order" : "work orders"}) no longer counts as open or overdue.
                 </li>
               )}
-              <li>If it&apos;s marked down or someone&apos;s timer is running on it, that ends.</li>
+              <li>Any open downtime or running timer on it ends.</li>
               {requests > 0 && (
                 <li>
                   {requests} {requests === 1 ? "request" : "requests"} about it still {requests === 1 ? "needs" : "need"} a review, under Requests.
                 </li>
               )}
-              <li>Its history, files and costs are kept, for audits and reports.</li>
+              <li>Its history, files and costs are kept.</li>
               <li>You can put it back: Equipment → Show removed.</li>
             </ul>
           </Card>

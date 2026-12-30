@@ -6,6 +6,7 @@ import { MoreMenu } from "@/components/more-menu";
 import { WorkOrderTabs } from "@/components/section-tabs";
 import { CompletedWorkOrderTable, OpenWorkOrderList } from "@/components/work-order-table";
 import { ButtonLink, Card, PageHeader } from "@/components/ui";
+import { Icon } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -46,9 +47,12 @@ export default async function WorkOrdersPage({ searchParams }: { searchParams: P
           </>
         )}
         {chip("High priority", { priority: f.priority === "HIGH" ? undefined : "HIGH" }, f.priority === "HIGH")}
-        <details className="text-sm" open={moreActive}>
-          <summary className="cursor-pointer rounded-lg px-2 py-1 text-neutral-600 select-none hover:bg-neutral-100 hover:text-ink">More filters</summary>
-          <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-surface p-3">
+        <details className="group text-sm" open={moreActive}>
+          <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-lg px-2 py-1.5 text-neutral-600 transition-colors select-none hover:bg-neutral-900/6 hover:text-ink max-md:min-h-11 pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+            <Icon name="chevronRight" className="size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none" />
+            More filters
+          </summary>
+          <div className="mt-2 flex flex-wrap items-center gap-2 card p-4">
             <span className="text-xs text-neutral-500">Type</span>
             {(["PM", "REPAIR", "INSPECTION"] as const).map((t) => chip(TYPE_LABEL[t], { type: f.type === t ? undefined : t }, f.type === t))}
             <span className="ml-2 text-xs text-neutral-500">Priority</span>

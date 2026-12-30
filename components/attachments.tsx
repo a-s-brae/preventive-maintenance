@@ -6,6 +6,7 @@ import { userLabel } from "@/lib/queries";
 import { ConfirmButton } from "./form";
 import { Empty } from "./ui";
 import { UploadButton } from "./upload-button";
+import { Icon } from "./icons";
 
 type Row = Attachment & { uploadedBy: User | null };
 
@@ -43,7 +44,7 @@ export function Attachments({
                   {formatDate(a.createdAt)} · {userLabel(a.uploadedBy)}
                 </span>
                 {canDelete(a) && (
-                  <ConfirmButton action={deleteAttachment.bind(null, a.id)} message="Delete this photo?" className="text-red-700 hover:underline">
+                  <ConfirmButton action={deleteAttachment.bind(null, a.id)} message="Delete this photo?" className="link-danger -outline-offset-2">
                     Delete
                   </ConfirmButton>
                 )}
@@ -56,13 +57,14 @@ export function Attachments({
         <ul className="divide-y divide-neutral-100 rounded-xl bg-white text-sm ring-1 ring-neutral-200/70">
           {docs.map((a) => (
             <li key={a.id} className="flex items-center justify-between gap-3 px-3 py-2">
-              <a href={`/files/${a.id}`} target="_blank" rel="noreferrer" className="link truncate">
-                📄 {a.fileName}
+              <a href={`/files/${a.id}`} target="_blank" rel="noreferrer" className="link flex min-w-0 items-center gap-2">
+                <Icon name="file" className="size-4 text-neutral-500" />
+                <span className="truncate">{a.fileName}</span>
               </a>
               <span className="flex shrink-0 items-center gap-3 text-xs text-neutral-500">
                 {formatBytes(a.size)} · {formatDate(a.createdAt)}
                 {canDelete(a) && (
-                  <ConfirmButton action={deleteAttachment.bind(null, a.id)} message="Delete this file?" className="text-red-700 hover:underline">
+                  <ConfirmButton action={deleteAttachment.bind(null, a.id)} message="Delete this file?" className="link-danger">
                     Delete
                   </ConfirmButton>
                 )}

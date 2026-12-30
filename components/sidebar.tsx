@@ -90,7 +90,7 @@ export function Sidebar({
                     <Link
                       href={item.href}
                       aria-current={here ? "page" : undefined}
-                      className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm ${here ? "bg-accent-100 font-medium text-accent-800" : "text-ink hover:bg-neutral-50"}`}
+                      className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors max-md:min-h-11 pointer-coarse:min-h-11 ${here ? "bg-accent-200/70 font-medium text-accent-800" : "text-ink hover:bg-neutral-900/5"}`}
                     >
                       <Icon name={item.icon} />
                       <span className="flex-1 truncate">{item.label}</span>
@@ -98,7 +98,7 @@ export function Sidebar({
                         <span
                           title={`${item.badge.count} ${item.badge.title}`}
                           className={`min-w-5 rounded-md px-1.5 text-center text-xs leading-5 font-medium ${
-                            item.badge.tone === "red" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"
+                            item.badge.tone === "red" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-900"
                           }`}
                         >
                           {item.badge.count}
@@ -115,7 +115,7 @@ export function Sidebar({
         {role !== "REQUESTER" && <QuickLinks favorites={favorites} recent={recent} />}
       </nav>
 
-      <div className="flex items-center gap-2 border-t border-neutral-200/70 px-5 py-4">
+      <div className="flex items-center gap-2 border-t border-neutral-200 px-5 py-4">
         <Avatar name={user.name} seed={user.id} className="size-7 text-[11px]" />
         <Link href="/account" onClick={onClose} className="min-w-0 flex-1 rounded-md text-sm hover:text-accent-800" title="Your account and password">
           <div className="truncate text-ink">{user.name}</div>
@@ -138,7 +138,7 @@ function QuickLinks({ favorites, recent }: { favorites: PageLink[]; recent: Page
   const [tab, setTab] = useState<"favorites" | "recent">("favorites");
   const list = tab === "favorites" ? favorites : recent;
   return (
-    <div data-tour="quick" className="border-t border-neutral-200/70 pt-4">
+    <div data-tour="quick" className="border-t border-neutral-200 pt-4">
       <div className="mb-1 flex gap-4 px-2 text-sm" role="tablist" aria-label="Quick links">
         {(["favorites", "recent"] as const).map((t) => (
           <button
@@ -147,7 +147,7 @@ function QuickLinks({ favorites, recent }: { favorites: PageLink[]; recent: Page
             role="tab"
             aria-selected={tab === t}
             onClick={() => setTab(t)}
-            className={tab === t ? "text-ink" : "text-neutral-500 hover:text-ink"}
+            className="tab"
           >
             {t === "favorites" ? "Favorites" : "Recent"}
           </button>
@@ -155,13 +155,13 @@ function QuickLinks({ favorites, recent }: { favorites: PageLink[]; recent: Page
       </div>
       {list.length === 0 ? (
         <p className="px-2 py-1 text-xs text-neutral-500">
-          {tab === "favorites" ? "Star a page (☆ at the top) to keep it here." : "Work orders and equipment you open show up here."}
+          {tab === "favorites" ? "Use the star at the top of a page to keep it here." : "Work orders and equipment you open show up here."}
         </p>
       ) : (
         <ul className="space-y-0.5" role="tabpanel">
           {list.map((l) => (
             <li key={l.href}>
-              <Link href={l.href} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-ink hover:bg-neutral-50" title={l.title}>
+              <Link href={l.href} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-ink transition-colors max-md:min-h-11 pointer-coarse:min-h-11 hover:bg-neutral-900/5" title={l.title}>
                 <span className="size-1.5 shrink-0 rounded-full bg-neutral-300" aria-hidden="true" />
                 <span className="truncate">{l.title}</span>
               </Link>

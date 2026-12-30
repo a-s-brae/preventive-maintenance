@@ -39,7 +39,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
     <>
       <TabTitle>{r.title}</TabTitle>
       {submitted && (
-        <div className="mb-5 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900 ring-1 ring-emerald-200">
+        <div className="notice notice-green mb-5">
           <strong>Thanks, sent</strong> as {requestNumber(r.number)}. Maintenance will review it.{" "}
           <Link href="/requests/new" className="link">
             Report another
@@ -52,7 +52,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           <RequestStatusBadge status={r.status} />
           {r.assetDown && <DownBadge since="reported down" />}
         </div>
-        <h1 className="mt-1 text-xl font-semibold">{r.title}</h1>
+        <h1 className="page-title mt-1">{r.title}</h1>
       </div>
 
       <div className="grid gap-6 @4xl:grid-cols-3">
@@ -102,7 +102,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           {pending && (
             <>
               {r.asset?.status === "RETIRED" && (
-                <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+                <p className="notice notice-amber">
                   <strong>{r.asset.name} was removed.</strong> Reject this request, or pick the equipment it&apos;s really about.
                 </p>
               )}

@@ -69,7 +69,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <section className="flex items-center justify-center px-4 py-12 sm:px-8">
         <div className="w-full max-w-sm">
           <Mark className="mb-10 lg:hidden" />
-          <h1 className="text-xl font-semibold text-ink">Sign in</h1>
+          <h1 className="page-title">Sign in</h1>
           <p className="mt-1 mb-6 text-sm text-neutral-600">Use your work email and your password.</p>
           {error && (
             <div className="mb-4">
@@ -81,7 +81,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <div className="mt-8 border-t border-neutral-200/70 pt-6">
               <p className="mb-3 text-sm text-neutral-600">{localLogin ? "Or sign in without a password:" : "Or get a sign-in link by email:"}</p>
               {localLogin && (
-                <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 ring-1 ring-amber-200">
+                <p className="notice notice-amber mb-4 text-xs">
                   Local mode: no email check. Anyone who can open this page can sign in with any company address.
                 </p>
               )}

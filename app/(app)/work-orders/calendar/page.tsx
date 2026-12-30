@@ -6,6 +6,7 @@ import { addInterval, fixedOccurrence } from "@/lib/schedule";
 import { woNumber } from "@/lib/work-orders";
 import { WorkOrderTabs } from "@/components/section-tabs";
 import { ButtonLink, Card, PageHeader } from "@/components/ui";
+import { Icon } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ type Item = { key: string; href: string; label: string; kind: "overdue" | "open"
 const KIND_STYLE: Record<Item["kind"], string> = {
   overdue: "bg-red-100 text-red-800",
   open: "bg-accent-100 text-accent-800",
-  done: "bg-neutral-100 text-neutral-500 line-through",
+  done: "bg-neutral-200/70 text-neutral-600 line-through",
   planned: "border border-dashed border-neutral-300 text-neutral-600",
 };
 
@@ -88,11 +89,11 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Link href={shift(-1)} className="btn-icon" aria-label="Previous month">
-            ←
+            <Icon name="arrowLeft" className="size-4" />
           </Link>
-          <h2 className="w-44 text-center font-medium">{monthLabel}</h2>
+          <h2 className="w-44 text-center text-base font-semibold">{monthLabel}</h2>
           <Link href={shift(1)} className="btn-icon" aria-label="Next month">
-            →
+            <Icon name="arrowRight" className="size-4" />
           </Link>
           <Link href="/work-orders/calendar" className="link ml-2 text-sm">
             Today

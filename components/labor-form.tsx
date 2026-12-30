@@ -11,7 +11,7 @@ export function AddLaborForm({ action }: { action: Action }) {
   const [open, setOpen] = useState(false);
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="text-sm text-accent-700 hover:underline">
+      <button type="button" onClick={() => setOpen(true)} className="text-sm text-accent-700 hover:underline max-md:min-h-11 pointer-coarse:min-h-11">
         + Add time
       </button>
     );

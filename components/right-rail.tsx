@@ -30,8 +30,8 @@ export function RightRail({ data, canManagePeople }: { data: RailData; canManage
             {data.notifications.map((n) => (
               <li key={n.id}>
                 {/* A plain link: the route marks it read, then redirects. */}
-                <a href={`/notifications/${n.id}`} className="-mx-2 flex gap-2 rounded-lg px-2 py-1.5 hover:bg-neutral-50">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-pastel-blue text-ink">
+                <a href={`/notifications/${n.id}`} className="-mx-2 flex gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-neutral-900/5">
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-accent-100 text-accent-800">
                     <Icon name={iconFor(n.href)} className="size-4" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -64,7 +64,7 @@ export function RightRail({ data, canManagePeople }: { data: RailData; canManage
                 <li key={a.id} className="relative pb-3 last:pb-0">
                   {/* The thread joining one avatar to the next. */}
                   {i < data.activity.length - 1 && <span className="absolute top-8 bottom-1 left-3 w-px bg-neutral-200" aria-hidden="true" />}
-                  <Link href={a.href} className="-mx-2 flex gap-2 rounded-lg px-2 py-1 hover:bg-neutral-50">
+                  <Link href={a.href} className="-mx-2 flex gap-2 rounded-lg px-2 py-1 transition-colors hover:bg-neutral-900/5">
                     <Avatar name={who} seed={a.who?.id ?? "?"} />
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-2 text-sm text-ink">
@@ -89,7 +89,7 @@ export function RightRail({ data, canManagePeople }: { data: RailData; canManage
             const name = displayName(u);
             return (
               <li key={u.id}>
-                <a href={`mailto:${u.email}`} className="-mx-2 flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-neutral-50" title={`Email ${u.email}`}>
+                <a href={`mailto:${u.email}`} className="-mx-2 flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-neutral-900/5" title={`Email ${u.email}`}>
                   <Avatar name={name} seed={u.id} />
                   <span className="min-w-0 flex-1 truncate text-sm text-ink">{name}</span>
                   <span className="text-xs text-neutral-500">{ROLE_LABEL[u.role]}</span>
@@ -106,7 +106,7 @@ export function RightRail({ data, canManagePeople }: { data: RailData; canManage
 function RailHeading({ id, href, more, children }: { id: string; href?: string; more?: string; children: React.ReactNode }) {
   return (
     <div className="mb-2 flex items-center justify-between">
-      <h2 id={id} className="text-sm text-ink">
+      <h2 id={id} className="text-sm font-semibold text-ink">
         {children}
       </h2>
       {href && more && (

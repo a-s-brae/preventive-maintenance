@@ -77,7 +77,7 @@ export function ImportForm({ kind, preview, run, listHref }: { kind: ImportKind;
   if (done) {
     return (
       <div className="space-y-4">
-        <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900 ring-1 ring-emerald-200">
+        <p role="status" className="notice notice-green">
           Imported: <strong>{done.created}</strong> new, <strong>{done.updated}</strong> updated
           {done.locationsCreated ? `, ${done.locationsCreated} new location${done.locationsCreated === 1 ? "" : "s"}` : ""}.
         </p>

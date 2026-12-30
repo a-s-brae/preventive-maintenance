@@ -167,11 +167,11 @@ export function AppShell({
       </a>
 
       {sidebarOpen && (
-        <aside className="sticky top-0 hidden h-screen w-[212px] shrink-0 border-r border-neutral-200/70 bg-white lg:block print:hidden">{sidebar()}</aside>
+        <aside className="sticky top-0 hidden h-screen w-[212px] shrink-0 border-r border-neutral-200 bg-page lg:block print:hidden">{sidebar()}</aside>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center border-b border-neutral-200/70 bg-white/95 px-1.5 backdrop-blur sm:gap-2 sm:px-6 lg:px-7 print:hidden">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center border-b border-neutral-200 bg-page px-1.5 sm:gap-2 sm:px-6 lg:px-7 print:hidden">
           <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" aria-expanded={drawer} className="btn-ghost lg:hidden" data-tour="menu">
             <Icon name="panelLeft" />
           </button>
@@ -241,7 +241,7 @@ export function AppShell({
       {rail && railShown && (
         <aside
           aria-label="Notifications and activity"
-          className="sticky top-0 hidden h-screen w-[280px] shrink-0 overflow-y-auto border-l border-neutral-200/70 bg-white xl:block print:hidden"
+          className="sticky top-0 hidden h-screen w-[280px] shrink-0 overflow-y-auto border-l border-neutral-200 bg-page xl:block print:hidden"
         >
           {rail}
         </aside>
@@ -275,7 +275,7 @@ export function AppShell({
         // Close as soon as a page is picked. The menu fills the dialog, so a click on the
         // dialog itself is on the backdrop.
         onClick={(e) => (e.target === e.currentTarget || (e.target as Element).closest("a")) && setDrawer(false)}
-        className="drawer fixed inset-y-0 left-0 z-50 m-0 h-dvh max-h-none w-72 max-w-[85%] bg-white shadow-xl"
+        className="drawer fixed inset-y-0 left-0 z-50 m-0 h-dvh max-h-none w-72 max-w-[85%] bg-page shadow-xl"
       >
         {sidebar(() => setDrawer(false))}
       </dialog>
@@ -350,7 +350,7 @@ function SearchBox() {
           type="search"
           placeholder="Search"
           aria-label="Search work orders, equipment, parts, requests and contacts"
-          className="h-8 w-44 rounded-lg border border-transparent bg-neutral-100 pr-12 pl-8 text-sm text-ink placeholder:text-neutral-500 focus:border-accent-500 pointer-coarse:text-base focus:bg-white focus:ring-2 focus:ring-accent-300 focus:outline-none lg:w-52 [&::-webkit-search-cancel-button]:hidden"
+          className="h-8 w-44 rounded-lg border border-field bg-white pr-12 pl-8 text-sm text-ink transition-colors placeholder:text-neutral-500 focus:border-accent-600 pointer-coarse:h-11 pointer-coarse:text-base focus:ring-2 focus:ring-accent-600/35 focus:outline-none lg:w-52 [&::-webkit-search-cancel-button]:hidden"
         />
         <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 font-sans text-xs text-neutral-500">{mac ? "⌘K" : "Ctrl K"}</kbd>
       </form>
@@ -398,7 +398,7 @@ function NewMenu({ admin }: { admin: boolean }) {
       </button>
       <div hidden={!open} className="menu absolute right-0 z-50 mt-1 w-52 overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-neutral-200">
         {items.map((item) => (
-          <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className="-outline-offset-2 block px-3 py-2 text-sm text-ink hover:bg-neutral-50">
+          <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className="-outline-offset-2 block px-3 py-2 max-md:py-3 pointer-coarse:py-3 text-sm text-ink hover:bg-neutral-50">
             {item.label}
           </Link>
         ))}

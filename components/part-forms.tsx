@@ -23,7 +23,7 @@ export function UsePartForm({ action, parts }: { action: Action; parts: Pick<Par
   if (parts.length === 0) return <p className="text-sm text-neutral-500">No parts in the list yet.</p>;
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="text-sm font-medium text-accent-700 hover:underline">
+      <button type="button" onClick={() => setOpen(true)} className="text-sm font-medium text-accent-700 hover:underline max-md:min-h-11 pointer-coarse:min-h-11">
         + Add part
       </button>
     );

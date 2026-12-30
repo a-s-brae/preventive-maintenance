@@ -47,7 +47,7 @@ export default async function PmSchedulesPage({ searchParams }: { searchParams: 
       </Link>
     ) : !isPaused(r) ? (
       <ButtonForm action={startPmNow.bind(null, r.task.id)}>
-        <SubmitButton className="link text-sm" title="Create the work order now, before it's due" pendingText="Creating…">
+        <SubmitButton className="link text-sm max-md:min-h-11 pointer-coarse:min-h-11" title="Create the work order now, before it's due" pendingText="Creating…">
           Start early
         </SubmitButton>
       </ButtonForm>

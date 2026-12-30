@@ -3,6 +3,7 @@ import type { Priority, WorkOrderStatus } from "@prisma/client";
 import { dueLabel, type DueInfo, type DueStatus } from "@/lib/schedule";
 import { PRIORITY_LABEL, STATUS_LABEL as WO_STATUS_LABEL } from "@/lib/work-orders";
 import { formatDate, formatNumber } from "@/lib/forms";
+import { Icon } from "./icons";
 
 type Tone = "red" | "amber" | "green" | "blue" | "violet" | "grey";
 
@@ -19,7 +20,7 @@ const TONE: Record<Tone, [text: string, dot: string]> = {
 export function StatusDot({ tone, children }: { tone: Tone; children: React.ReactNode }) {
   const [text, dot] = TONE[tone];
   return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap ${text}`}>
+    <span className={`inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap max-sm:text-sm ${text}`}>
       <span className={`size-1.5 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
       {children}
     </span>
@@ -151,7 +152,7 @@ export function PageHeader({ title, tab = title, children, description }: { titl
     <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
       <TabTitle>{tab}</TabTitle>
       <div className="min-w-0">
-        <h1 className="text-lg font-semibold text-ink">{title}</h1>
+        <h1 className="page-title">{title}</h1>
         {description && <p className="mt-0.5 max-w-3xl text-sm text-neutral-500">{description}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
@@ -166,23 +167,21 @@ export interface TabLink {
   count?: number;
 }
 
-/** Tabs between the pages of one section (e.g. Assets · Locations): bold for the one you're on. */
+/** Tabs between the pages of one section (e.g. Assets · Locations): a line under the one you're on. */
 export function Tabs({ tabs, active, label }: { tabs: TabLink[]; active: string; label: string }) {
   if (tabs.length < 2) return null;
   return (
     <nav aria-label={label} className="-mx-4 mb-5 overflow-x-auto px-4 lg:mx-0 lg:px-0">
-      <ul className="flex gap-5 text-sm">
+      <ul className="flex w-max min-w-full gap-6 border-b border-neutral-200 text-sm">
         {tabs.map((t) => (
-          <li key={t.key}>
+          <li key={t.key} className="-mb-px">
             <Link
               href={t.href}
               aria-current={t.key === active ? "page" : undefined}
-              className={`inline-flex items-center gap-1.5 py-1 whitespace-nowrap ${
-                t.key === active ? "font-semibold text-ink" : "text-neutral-500 hover:text-ink"
-              }`}
+              className="tab -outline-offset-2"
             >
               {t.label}
-              {t.count != null && t.count > 0 && <span className="rounded-md bg-neutral-100 px-1.5 text-xs font-normal text-neutral-600">{t.count}</span>}
+              {t.count != null && t.count > 0 && <span className="rounded-md bg-neutral-900/6 px-1.5 text-xs font-normal text-neutral-600">{t.count}</span>}
             </Link>
           </li>
         ))}
@@ -199,7 +198,7 @@ export function ButtonLink({ href, children, variant = "primary" }: { href: stri
   );
 }
 
-/** A soft grey panel with a small bold title. `tour` names it for the guided tour. */
+/** A white panel with a title. `tour` names it for the guided tour. */
 export function Card({
   title,
   children,
@@ -214,10 +213,10 @@ export function Card({
   tour?: string;
 }) {
   return (
-    <section className={`rounded-2xl bg-surface p-5 sm:p-6 ${className}`} data-tour={tour}>
+    <section className={`card p-5 sm:p-6 ${className}`} data-tour={tour}>
       {(title || actions) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <h2 className="text-sm font-semibold text-ink">{title}</h2>
+          <h2 className="card-title">{title}</h2>
           {actions && <div className="flex items-center gap-3">{actions}</div>}
         </div>
       )}
@@ -226,13 +225,12 @@ export function Card({
   );
 }
 
-/** A headline number on a pastel tile (the tiles alternate grey and blue). */
+/** A headline number. */
 export function StatTile({
   label,
   value,
   detail,
   href,
-  tone = "grey",
   alert = false,
   help,
 }: {
@@ -240,26 +238,25 @@ export function StatTile({
   value: React.ReactNode;
   detail?: React.ReactNode;
   href?: string;
-  tone?: "grey" | "blue";
-  /** Marks a number that needs action (e.g. overdue work) with a red dot. */
+  /** A number that needs action (e.g. overdue work): red, with a dot. */
   alert?: boolean;
   help?: string;
 }) {
   const body = (
     <>
-      <div className="flex items-center gap-1.5 text-sm text-ink">
+      <div className="flex items-center gap-1.5 text-sm text-neutral-600">
         {alert && <span className="size-1.5 rounded-full bg-red-500" aria-hidden="true" />}
         {label}
       </div>
       <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span className="text-2xl font-semibold text-ink">{value}</span>
+        <span className={`text-3xl font-semibold tracking-tight tabular-nums ${alert ? "text-red-700" : "text-ink"}`}>{value}</span>
         {detail && <span className="text-xs text-neutral-600">{detail}</span>}
       </div>
     </>
   );
-  const cls = `block rounded-2xl p-5 sm:p-6 ${tone === "grey" ? "bg-pastel-grey" : "bg-pastel-blue"}`;
+  const cls = "card block p-5 sm:px-6";
   return href ? (
-    <Link href={href} title={help} className={`${cls} transition hover:brightness-[0.98] hover:ring-1 hover:ring-neutral-300/60`}>
+    <Link href={href} title={help} className={cls}>
       {body}
     </Link>
   ) : (
@@ -281,11 +278,7 @@ export function Delta({ now, before, upIsGood = true, period }: { now: number; b
   return (
     <span className={`inline-flex items-center gap-1 ${color}`} title={`${now} now, ${before} ${period}`}>
       {text}
-      {!flat && (
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className={`size-3.5 ${up ? "" : "-scale-y-100"}`} aria-hidden="true">
-          <path d="M2 11.5 6 7.5l2.5 2.5L14 4.5M10 4.5h4v4" />
-        </svg>
-      )}
+      {!flat && <Icon name={up ? "trendUp" : "trendDown"} className="size-3.5" />}
       <span className="sr-only">{period}</span>
     </span>
   );

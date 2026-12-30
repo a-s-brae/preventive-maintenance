@@ -6,6 +6,7 @@ import { userLabel } from "@/lib/queries";
 import { ButtonForm, ConfirmButton, SubmitButton } from "./form";
 import { AddLaborForm } from "./labor-form";
 import { Timer } from "./timer";
+import { Icon } from "./icons";
 
 type Entry = LaborEntry & { user: User | null };
 
@@ -52,8 +53,8 @@ export function WorkOrderLabor({
         {canWork && open && (
           mine ? (
             <ButtonForm action={stopTimer.bind(null, workOrderId)} className="flex flex-wrap items-center gap-3">
-              <span className="rounded-lg bg-violet-100 px-2 py-1 text-violet-900">
-                ⏱ <Timer since={mine.startedAt.toISOString()} />
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-accent-100 px-2.5 py-1 font-medium text-accent-900 tabular-nums">
+                <Icon name="timer" className="size-4" /> <Timer since={mine.startedAt.toISOString()} />
               </span>
               <SubmitButton className="btn-primary">
                 Stop timer
@@ -62,7 +63,7 @@ export function WorkOrderLabor({
           ) : canStart && (
             <ButtonForm action={startTimer.bind(null, workOrderId)}>
               <SubmitButton className="btn-secondary">
-                ⏱ Start timer
+                <Icon name="timer" className="size-4" /> Start timer
               </SubmitButton>
             </ButtonForm>
           )
@@ -81,7 +82,7 @@ export function WorkOrderLabor({
                 </span>
               </span>
               {canWork && (e.userId === meId || canManage) && (
-                <ConfirmButton action={deleteLabor.bind(null, e.id)} message="Delete this time entry?" className="text-xs text-red-700 hover:underline">
+                <ConfirmButton action={deleteLabor.bind(null, e.id)} message="Delete this time entry?" className="link-danger">
                   Delete
                 </ConfirmButton>
               )}

@@ -6,6 +6,7 @@ import { getLocationTree } from "@/lib/queries";
 import { descendantIds } from "@/lib/tree";
 import { EquipmentTabs } from "@/components/section-tabs";
 import { ButtonLink, Card, Empty, PageHeader } from "@/components/ui";
+import { Icon } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +54,7 @@ export default async function LocationsPage() {
                     <tr key={l.id}>
                       <td>
                         <div className="flex items-center" style={{ paddingLeft: `${l.depth * 1.25}rem` }}>
-                          {l.depth > 0 && <span className="mr-1.5 text-neutral-400">└</span>}
+                          {l.depth > 0 && <Icon name="branch" className="mr-1.5 size-4 text-neutral-400" />}
                           <Link href={`/locations/${l.id}`} className={`link ${l.depth === 0 ? "font-semibold" : ""}`}>
                             {l.name}
                           </Link>

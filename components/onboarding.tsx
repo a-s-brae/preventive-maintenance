@@ -286,7 +286,7 @@ export function tourSteps(role: Role): TourStep[] {
     {
       target: '[data-tour="quick"]',
       title: "Favorites and recent",
-      body: "Star any page (☆ at the top) to keep it here, filters and all. Recent lists the work orders and machines you opened.",
+      body: "The star at the top of any page keeps it here, filters and all. Recent lists the work orders and machines you opened.",
     },
     {
       target: '[data-tour="new"]',
@@ -442,7 +442,7 @@ export function Tour({ steps: allSteps, onClose }: { steps: TourStep[]; onClose:
           </button>
         </div>
         <div aria-live="polite">
-          <h2 id="tour-title" className="text-sm font-semibold text-ink">
+          <h2 id="tour-title" className="card-title">
             {step.title}
           </h2>
           <p id="tour-body" className="mt-1 text-sm text-neutral-600">

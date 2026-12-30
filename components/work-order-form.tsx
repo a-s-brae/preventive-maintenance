@@ -26,7 +26,7 @@ export function WorkOrderForm({
   const assetId = workOrder?.assetId ?? defaultAssetId;
   return (
     <ActionForm action={action} className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={isPm ? "hidden" : "grid gap-4 sm:grid-cols-2"}>
         {isPm ? (
           <>
             <input type="hidden" name="type" value="REPAIR" />

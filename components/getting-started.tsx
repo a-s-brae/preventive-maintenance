@@ -30,7 +30,7 @@ export function SetupCard({ steps }: { steps: SetupStep[] }) {
   const p = setupProgress(steps);
   if (p.complete) {
     return (
-      <section aria-label="Setup" className="mb-6 flex items-center justify-between gap-3 rounded-2xl bg-surface px-5 py-3 text-sm sm:px-6">
+      <section aria-label="Setup" className="mb-6 flex items-center justify-between gap-3 card px-5 py-3 text-sm sm:px-6">
         <p>
           <span className="font-medium text-ink">You&apos;re all set up.</span> <span className="text-neutral-600">PM work orders now come up by themselves.</span>
         </p>
@@ -39,10 +39,10 @@ export function SetupCard({ steps }: { steps: SetupStep[] }) {
     );
   }
   return (
-    <section data-tour="setup" aria-labelledby="setup-title" className="mb-6 rounded-2xl bg-surface p-5 sm:p-6">
+    <section data-tour="setup" aria-labelledby="setup-title" className="mb-6 card p-5 sm:p-6">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
-          <h2 id="setup-title" className="text-sm font-semibold text-ink">
+          <h2 id="setup-title" className="card-title">
             Set up PM System
           </h2>
           <p className="mt-0.5 text-xs text-neutral-500">
@@ -82,7 +82,7 @@ export function SetupCard({ steps }: { steps: SetupStep[] }) {
               {!s.done && <p className="text-sm text-neutral-600">{s.text}</p>}
             </div>
             {!s.done && (
-              <Link href={s.href} className="btn-secondary h-8 shrink-0 px-3">
+              <Link href={s.href} className="btn-secondary shrink-0 px-3 py-1.5">
                 {s.action}
               </Link>
             )}
@@ -102,10 +102,10 @@ export function SetupCard({ steps }: { steps: SetupStep[] }) {
 /** For technicians: the one thing they do most, in four steps. */
 export function WorkOrderGuide() {
   return (
-    <section aria-labelledby="guide-title" className="mb-6 rounded-2xl bg-pastel-blue p-5 sm:p-6">
+    <section aria-labelledby="guide-title" className="mb-6 rounded-2xl bg-pastel-blue p-5 ring-1 ring-accent-200 ring-inset sm:p-6">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h2 id="guide-title" className="text-sm font-semibold text-ink">
+          <h2 id="guide-title" className="card-title">
             How to do a work order
           </h2>
           <p className="mt-0.5 text-xs text-neutral-600">More in the {helpLink}.</p>
@@ -120,10 +120,10 @@ export function WorkOrderGuide() {
 /** For requesters: what happens after they report a problem. */
 export function RequestGuide() {
   return (
-    <section aria-labelledby="guide-title" className="mb-6 rounded-2xl bg-pastel-blue p-5 sm:p-6">
+    <section aria-labelledby="guide-title" className="mb-6 rounded-2xl bg-pastel-blue p-5 ring-1 ring-accent-200 ring-inset sm:p-6">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h2 id="guide-title" className="text-sm font-semibold text-ink">
+          <h2 id="guide-title" className="card-title">
             How reporting works
           </h2>
           <p className="mt-0.5 text-xs text-neutral-600">

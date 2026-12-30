@@ -29,7 +29,7 @@ export default async function TemplatePage({ params, searchParams }: { params: P
           Delete
         </ConfirmButton>
       </PageHeader>
-      {saved && <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 ring-1 ring-emerald-200">Template saved.</p>}
+      {saved && <p className="notice notice-green mb-5">Template saved.</p>}
       <div className="grid gap-6 @4xl:grid-cols-3">
         <div className="@4xl:col-span-2">
           <Card>

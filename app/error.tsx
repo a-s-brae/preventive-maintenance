@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Logo } from "@/components/logo";
 
 /** Shown instead of a page that failed to load. */
 export default function ErrorPage({ error }: { error: Error & { digest?: string } }) {
@@ -8,7 +9,8 @@ export default function ErrorPage({ error }: { error: Error & { digest?: string 
   return (
     <main className="mx-auto max-w-md px-4 py-24 text-center">
       <title>Something went wrong · PM System</title>
-      <h1 className="text-xl font-semibold">Something went wrong</h1>
+      <Logo className="mx-auto mb-8 h-6" />
+      <h1 className="page-title">Something went wrong</h1>
       <p className="mt-2 text-sm text-neutral-600">This page couldn&apos;t load. Try again; if it keeps happening, tell an admin.</p>
       <div className="mt-6 flex justify-center gap-2">
         {/* Full page loads, so the server is asked again and no broken state is carried along. */}

@@ -42,7 +42,7 @@ export default async function PartPage({ params }: { params: Promise<{ id: strin
               Parts
             </Link>
           </div>
-          <h1 className="mt-1 text-xl font-semibold">{part.name}</h1>
+          <h1 className="page-title mt-1">{part.name}</h1>
           {part.description && <p className="mt-1 max-w-2xl text-sm text-neutral-600">{part.description}</p>}
         </div>
         {can(me.role, "manage") && (

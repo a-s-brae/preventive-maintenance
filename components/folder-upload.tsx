@@ -68,7 +68,7 @@ export function FolderUpload({ assets }: { assets: FolderAsset[] }) {
                     <td className="px-3 py-1.5 break-words">{r.fileName}</td>
                     <td className="px-3 py-1.5">{r.asset?.name ?? r.folder}</td>
                     <td className={`px-3 py-1.5 text-xs ${r.done ? "text-emerald-800" : r.problem && r.problem !== "Already attached" ? "text-red-700" : "text-neutral-600"}`}>
-                      {r.done ? "Attached ✓" : (r.problem ?? "Ready")}
+                      {r.done ? "Attached" : (r.problem ?? "Ready")}
                     </td>
                   </tr>
                 ))}

@@ -37,7 +37,7 @@ export function TemplateForm({
         <ChecklistEditor initial={items} />
       </div>
       {usedBy > 0 && (
-        <p className="rounded-lg bg-accent-50 px-3 py-2 text-sm text-accent-900 ring-1 ring-accent-200">
+        <p className="notice">
           Used by {usedBy} PM {usedBy === 1 ? "schedule" : "schedules"}. Saving also updates {usedBy === 1 ? "its" : "their"} checklist and any work orders not
           started yet.
         </p>

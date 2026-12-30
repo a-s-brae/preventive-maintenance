@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CHECKLIST_TYPE_LABEL, CHECKLIST_TYPES, describeLimits, type ChecklistItem, type ChecklistType } from "@/lib/checklist";
+import { Icon } from "./icons";
 
 export interface TemplateOption {
   id: string;
@@ -144,13 +145,13 @@ export function ChecklistEditor({
           )}
           <div className="flex shrink-0 gap-1">
             <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="btn-icon" aria-label="Move up">
-              ↑
+              <Icon name="arrowUp" className="size-4" />
             </button>
             <button type="button" onClick={() => move(i, 1)} disabled={i === rows.length - 1} className="btn-icon" aria-label="Move down">
-              ↓
+              <Icon name="arrowDown" className="size-4" />
             </button>
             <button type="button" onClick={() => setRows((rs) => rs.filter((r) => r.key !== row.key))} className="btn-icon" aria-label="Remove item">
-              ✕
+              <Icon name="close" className="size-4" />
             </button>
           </div>
         </div>

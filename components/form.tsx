@@ -4,6 +4,7 @@ import { Children, cloneElement, createContext, isValidElement, startTransition,
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/lib/forms";
 import { keepOnFailure } from "@/lib/keep-on-failure";
+import { Icon } from "./icons";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
 
@@ -57,6 +58,10 @@ export function ActionForm({
         startTransition(() => dispatch(fd));
       }}
     >
+      {/* First, so that the last field or button isn't given space below it. */}
+      <span role="status" className="sr-only">
+        {saved && "Saved"}
+      </span>
       <PendingContext value={pending}>
         {/* Gone while saving, so that the same error twice is read out twice. */}
         {state?.error && !pending && (
@@ -69,9 +74,6 @@ export function ActionForm({
           <SavedContext value={saved}>{children}</SavedContext>
         </ErrorContext>
       </PendingContext>
-      <span role="status" className="sr-only">
-        {saved && "Saved"}
-      </span>
     </form>
   );
 }
@@ -119,14 +121,22 @@ export function SubmitButton({
   const saved = use(SavedContext);
   return (
     <button type="submit" disabled={pending} title={title} className={className}>
-      {pending ? pendingText : saved ? "Saved ✓" : children}
+      {pending ? (
+        pendingText
+      ) : saved ? (
+        <>
+          Saved <Icon name="check" className="size-4" />
+        </>
+      ) : (
+        children
+      )}
     </button>
   );
 }
 
 export function FormError({ error }: { error?: React.ReactNode }) {
   if (!error) return null;
-  return <div role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{error}</div>;
+  return <div role="alert" className="notice notice-red">{error}</div>;
 }
 
 /** One or more buttons that run a server action with nothing to fill in. If it
@@ -135,30 +145,96 @@ export function ButtonForm({
   action,
   className,
   confirmMessage,
+  confirmLabel,
   children,
 }: {
   action: () => Promise<void>;
   className?: string;
-  /** Ask this first. */
+  /** Ask this first, and what the button that goes ahead says. */
   confirmMessage?: string;
+  confirmLabel?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const [state, dispatch, pending] = useActionState(keepOnFailure(() => action()), undefined);
+  const form = useRef<HTMLFormElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const confirmed = useRef(false);
   return (
     <form
+      ref={form}
       action={dispatch}
       className={className}
       onSubmit={(e) => {
-        if (confirmMessage && !confirm(confirmMessage)) e.preventDefault();
+        if (confirmMessage && !confirmed.current) {
+          e.preventDefault();
+          dialog.current?.showModal();
+        }
+        confirmed.current = false;
       }}
     >
       {children}
+      {confirmMessage && (
+        <ConfirmDialog
+          ref={dialog}
+          message={confirmMessage}
+          label={confirmLabel}
+          onConfirm={() => {
+            confirmed.current = true;
+            form.current?.requestSubmit();
+          }}
+        />
+      )}
       {state?.error && !pending && (
         <div className="mt-2 max-w-xs text-left">
           <FormError error={state.error} />
         </div>
       )}
     </form>
+  );
+}
+
+/** "Delete this photo?": Cancel, or go ahead. Esc or a click outside is Cancel. */
+function ConfirmDialog({ ref, message, label, onConfirm }: { ref: React.RefObject<HTMLDialogElement | null>; message: string; label: React.ReactNode; onConfirm: () => void }) {
+  const id = useId();
+  const close = () => ref.current?.close();
+  // The question, then what else to know.
+  const end = message.indexOf("? ") + 1 || message.length;
+  const detail = message.slice(end).trim();
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={id}
+      aria-describedby={detail ? `${id}-detail` : undefined}
+      onClick={(e) => e.target === e.currentTarget && close()}
+      className="confirm m-auto w-full max-w-sm rounded-2xl bg-white text-left whitespace-normal text-ink shadow-xl max-sm:mb-0 max-sm:max-w-none max-sm:rounded-b-none"
+    >
+      <div className="p-6 max-sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <h2 id={id} className="card-title break-words">
+          {message.slice(0, end)}
+        </h2>
+        {detail && (
+          <p id={`${id}-detail`} className="mt-2 text-sm text-neutral-600">
+            {detail}
+          </p>
+        )}
+        <div className="mt-6 flex justify-end gap-2 *:max-sm:flex-1">
+          {/* First, so it has the focus: Enter by habit deletes nothing. */}
+          <button type="button" onClick={close} className="btn-secondary">
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              close();
+              onConfirm();
+            }}
+            className="btn-delete"
+          >
+            {label}
+          </button>
+        </div>
+      </div>
+    </dialog>
   );
 }
 
@@ -175,7 +251,7 @@ export function ConfirmButton({
   className?: string;
 }) {
   return (
-    <ButtonForm action={action} confirmMessage={message}>
+    <ButtonForm action={action} confirmMessage={message} confirmLabel={children}>
       <SubmitButton className={className} pendingText="Working…">
         {children}
       </SubmitButton>

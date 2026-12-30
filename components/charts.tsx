@@ -95,7 +95,7 @@ export function Donut({ slices, center, centerLabel, emptyText }: { slices: Slic
     <div className="flex flex-wrap items-center gap-x-8 gap-y-5">
       <div className="relative size-36 shrink-0">
         {/* r = 100 / 2π, so the circumference is 100 and dash lengths are percentages. */}
-        <svg viewBox="0 0 36 36" className="size-full -rotate-90" aria-hidden="true">
+        <svg viewBox="-0.5 -0.5 37 37" className="size-full -rotate-90" aria-hidden="true">
           {shown.map((s) => {
             const pct = (s.value / total) * 100;
             const dash = Math.max(0.01, pct - gap);

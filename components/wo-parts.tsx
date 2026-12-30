@@ -53,7 +53,7 @@ export function WorkOrderParts({
                   <td className="tabular-nums">{u.unitCost == null ? "—" : formatMoney(u.quantity * u.unitCost)}</td>
                   <td className="text-right">
                     {canEdit && (
-                      <ConfirmButton action={removePartUsage.bind(null, u.id)} message="Remove this line and put the parts back in stock?" className="text-xs text-red-700 hover:underline">
+                      <ConfirmButton action={removePartUsage.bind(null, u.id)} message="Remove this line and put the parts back in stock?" className="link-danger">
                         Remove
                       </ConfirmButton>
                     )}

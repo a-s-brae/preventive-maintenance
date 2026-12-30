@@ -57,7 +57,7 @@ export default async function HelpPage() {
           <ul className="space-y-0.5">
             {sections.map((s) => (
               <li key={s.id}>
-                <a href={`#${s.id}`} className="block rounded-lg px-2 py-1.5 text-sm text-ink hover:bg-neutral-100">
+                <a href={`#${s.id}`} className="block rounded-lg px-2 py-1.5 text-sm text-ink transition-colors hover:bg-neutral-900/5">
                   {s.title}
                 </a>
               </li>
@@ -354,7 +354,7 @@ function staffSections(admin: boolean): Section[] {
               number.
             </>,
             <>
-              <B>Favorites</B>: star any page (☆ in the top bar), filters included, to keep it in the sidebar. <B>Recent</B> lists the
+              <B>Favorites</B>: star any page (<Icon name="star" className="inline size-4" /> in the top bar), filters included, to keep it in the sidebar. <B>Recent</B> lists the
               records you opened.
             </>,
             <>Export, import and print are under each page&apos;s <B>More</B> menu.</>,

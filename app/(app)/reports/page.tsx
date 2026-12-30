@@ -8,6 +8,7 @@ import { BarList, Legend, type Series } from "@/components/charts";
 import { StackedColumns } from "@/components/dash-charts";
 import { Card, PageHeader, StatTile } from "@/components/ui";
 import { MoreMenu } from "@/components/more-menu";
+import { Icon } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -56,18 +57,21 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             {p.label}
           </Link>
         ))}
-        <details className="text-sm" open={range.preset === "custom" || !!params.rate}>
-          <summary className="cursor-pointer rounded-lg px-2 py-1 text-neutral-600 select-none hover:bg-neutral-100 hover:text-ink">Other dates and labor cost</summary>
-          <div className="mt-2 rounded-xl bg-surface p-3">
+        <details className="group text-sm" open={range.preset === "custom" || !!params.rate}>
+          <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-lg px-2 py-1.5 text-neutral-600 transition-colors select-none hover:bg-neutral-900/6 hover:text-ink max-md:min-h-11 pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+            <Icon name="chevronRight" className="size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none" />
+            Other dates and labor cost
+          </summary>
+          <div className="mt-2 card p-4">
             <form action="/reports" className="flex flex-wrap items-end gap-2 text-sm">
               <input type="hidden" name="range" value="custom" />
               <label className="flex flex-col gap-0.5">
                 <span className="text-xs text-neutral-500">From</span>
-                <input type="date" name="from" defaultValue={range.fromInput} required className="input w-auto py-1" />
+                <input type="date" name="from" defaultValue={range.fromInput} required className="input w-auto" />
               </label>
               <label className="flex flex-col gap-0.5">
                 <span className="text-xs text-neutral-500">To</span>
-                <input type="date" name="to" defaultValue={range.toInput} required className="input w-auto py-1" />
+                <input type="date" name="to" defaultValue={range.toInput} required className="input w-auto" />
               </label>
               <label className="flex flex-col gap-0.5">
                 <span className="text-xs text-neutral-500">Labor $/h</span>
@@ -78,10 +82,10 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                   step="any"
                   defaultValue={params.rate ?? rate ?? ""}
                   placeholder="none"
-                  className="input w-24 py-1"
+                  className="input w-24"
                 />
               </label>
-              <button type="submit" className="btn-secondary py-1">
+              <button type="submit" className="btn-secondary">
                 Apply
               </button>
             </form>
@@ -98,16 +102,14 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           alert={r.compliance.percent != null && r.compliance.percent < 70}
           help="PM work orders due in this range that were done by their due date. Open ones past due count as missed."
         />
-        <StatTile tone="blue" label="Work orders done" value={r.completedCount} />
+        <StatTile label="Work orders done" value={r.completedCount} />
         <StatTile
           label="Still open"
           value={r.openCount}
-          detail={r.overdueCount ? `${r.overdueCount} overdue` : undefined}
-          alert={r.overdueCount > 0}
+          detail={r.overdueCount ? <span className="font-medium text-red-700">{r.overdueCount} overdue</span> : undefined}
           href={r.overdueCount ? "/work-orders?due=overdue" : "/work-orders"}
         />
         <StatTile
-          tone="blue"
           label="Downtime"
           value={formatHours(r.reliability.downHours || 0)}
           detail={`${r.reliability.failures} ${r.reliability.failures === 1 ? "breakdown" : "breakdowns"}`}
@@ -119,7 +121,6 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           help="How long a breakdown lasts on average (MTTR)."
         />
         <StatTile
-          tone="blue"
           label="Cost"
           value={formatMoney(r.totalCost)}
           detail={r.rate == null ? "parts only" : "parts and labor"}

@@ -13,7 +13,7 @@ export function OpenWorkOrderList({ rows, showAsset = true, empty }: { rows: Wor
       <ul className="divide-y divide-neutral-200/70 sm:hidden">
         {rows.map((wo) => (
           <li key={wo.id}>
-            <Link href={`/work-orders/${wo.id}`} className="block py-3">
+            <Link href={`/work-orders/${wo.id}`} className="-mx-2 block rounded-lg px-2 py-3 transition-colors active:bg-accent-50">
               <div className="flex items-start justify-between gap-3">
                 <span className="min-w-0 font-medium">{wo.title}</span>
                 <span className="max-w-[45%] shrink-0 text-right">
@@ -22,7 +22,7 @@ export function OpenWorkOrderList({ rows, showAsset = true, empty }: { rows: Wor
               </div>
               <div className="mt-0.5 text-sm text-neutral-600">{showAsset ? wo.asset.name : woNumber(wo.number)}</div>
               {(wo.priority === "HIGH" || wo.status !== "OPEN" || wo.assignedTo) && (
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 text-xs text-neutral-500">
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 text-sm text-neutral-600">
                   {wo.priority === "HIGH" && <HighPriority />}
                   {wo.status !== "OPEN" && <WoStatusBadge status={wo.status} />}
                   {wo.assignedTo && <span>{userLabel(wo.assignedTo)}</span>}
@@ -78,7 +78,7 @@ function Due({ row }: { row: WorkOrderRow }) {
 
 /** The only priority worth a word in a list; the rest is on the work order. */
 function HighPriority() {
-  return <span className="text-xs font-semibold whitespace-nowrap text-red-700">High priority</span>;
+  return <span className="text-xs font-semibold whitespace-nowrap text-red-700 max-sm:text-sm">High priority</span>;
 }
 
 /** The small line under a title: the equipment and the work order's number. */

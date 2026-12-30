@@ -5,6 +5,7 @@ import { workOrderInclude } from "@/lib/queries";
 import { CompletedWorkOrderTable } from "@/components/work-order-table";
 import { WorkOrderTabs } from "@/components/section-tabs";
 import { Card, PageHeader } from "@/components/ui";
+import { Icon } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -34,9 +35,9 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
         <CompletedWorkOrderTable rows={rows} />
         {pages > 1 && (
           <div className="mt-4 flex items-center justify-between text-sm">
-            {page > 1 ? <Link href={`/history?page=${page - 1}`} className="link">← Newer</Link> : <span />}
+            {page > 1 ? <Link href={`/history?page=${page - 1}`} className="link inline-flex items-center gap-1 max-md:min-h-11 pointer-coarse:min-h-11"><Icon name="arrowLeft" className="inline size-3.5" /> Newer</Link> : <span />}
             <span className="text-neutral-500">Page {page} of {pages}</span>
-            {page < pages ? <Link href={`/history?page=${page + 1}`} className="link">Older →</Link> : <span />}
+            {page < pages ? <Link href={`/history?page=${page + 1}`} className="link inline-flex items-center gap-1 max-md:min-h-11 pointer-coarse:min-h-11">Older <Icon name="arrowRight" className="inline size-3.5" /></Link> : <span />}
           </div>
         )}
       </Card>

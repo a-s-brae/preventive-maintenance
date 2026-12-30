@@ -69,9 +69,9 @@ export function TrendCard({ title, labels, titles, views }: { title: string; lab
   const [table, setTable] = useState(false);
   const view = views.find((v) => v.key === viewKey) ?? views[0];
   return (
-    <section className="rounded-2xl bg-surface p-5 sm:p-6" aria-label={title}>
+    <section className="card p-5 sm:p-6" aria-label={title}>
       <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-        <div className="flex gap-4" role="tablist" aria-label={title}>
+        <div className="flex gap-5" role="tablist" aria-label={title}>
           {views.map((v) => (
             <button
               key={v.key}
@@ -79,13 +79,12 @@ export function TrendCard({ title, labels, titles, views }: { title: string; lab
               role="tab"
               aria-selected={v.key === view.key}
               onClick={() => setViewKey(v.key)}
-              className={v.key === view.key ? "font-semibold text-ink" : "text-neutral-500 hover:text-ink"}
+              className="tab"
             >
               {v.label}
             </button>
           ))}
         </div>
-        <span className="hidden h-4 w-px bg-neutral-300 sm:block" aria-hidden="true" />
         {view.series.length > 1 ? (
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink" aria-label="Legend">
             {view.series.map((s) => (
@@ -98,7 +97,7 @@ export function TrendCard({ title, labels, titles, views }: { title: string; lab
         ) : (
           view.caption && <span className="text-xs text-neutral-500">{view.caption}</span>
         )}
-        <button type="button" onClick={() => setTable(!table)} aria-pressed={table} className="ml-auto text-xs text-neutral-500 hover:text-ink">
+        <button type="button" onClick={() => setTable(!table)} aria-pressed={table} className="ml-auto text-xs text-neutral-500 transition-colors hover:text-ink max-md:min-h-11 pointer-coarse:min-h-11">
           {table ? "Show chart" : "Show table"}
         </button>
       </div>
@@ -171,7 +170,7 @@ export function LineChart({ labels, titles, series, label }: { labels: string[];
       </div>
       <div className="@container min-w-0 flex-1">
         <div
-          className="relative h-52 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-accent-300 sm:h-60"
+          className="relative h-52 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-accent-600 sm:h-60"
           tabIndex={0}
           role="group"
           aria-label={`${label}. Use the left and right arrow keys to read each week.`}
@@ -314,7 +313,7 @@ export function StackedColumns({
                   onPointerLeave={() => setActive(null)}
                   onFocus={() => setActive(i)}
                   onBlur={() => setActive(null)}
-                  className="relative h-full rounded-t outline-none focus-visible:ring-2 focus-visible:ring-accent-300"
+                  className="relative h-full rounded-t outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
                 >
                   {/* The stack: segments bottom-up, a 2px card-coloured gap between them. */}
                   <div

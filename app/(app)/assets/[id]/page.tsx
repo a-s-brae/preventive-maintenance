@@ -83,7 +83,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
         </div>
         <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-xl font-semibold">{asset.name}</h1>
+            <h1 className="page-title">{asset.name}</h1>
             {!removed && (openDowntime ? <DownBadge since={`since ${formatDateTime(openDowntime.startedAt)}`} /> : <StatusDot tone="green">Running</StatusDot>)}
             {asset.status !== "ACTIVE" && <span className="text-xs text-neutral-500 uppercase">{ASSET_STATUS_LABEL[asset.status]}</span>}
           </div>
@@ -107,7 +107,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
       </div>
 
       {removed && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-neutral-100 px-5 py-4 text-sm text-neutral-700">
+        <div className="notice mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 break-words whitespace-pre-wrap">
             <strong className="text-ink">Removed{asset.removedAt ? ` ${formatDate(asset.removedAt)}` : ""}</strong>
             {asset.removedReason && ` — ${asset.removedReason}`}
@@ -124,7 +124,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
 
       {/* Down: the one thing on this page that has to stand out */}
       {openDowntime && !removed && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-red-50 px-5 py-4 text-sm">
+        <div className="notice notice-red mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <strong className="text-red-800">Down for {formatDuration(downtimeHours([openDowntime], openDowntime.startedAt, now, now))}</strong>
             {openDowntime.reason && <span className="text-red-800"> — {openDowntime.reason}</span>}
@@ -221,7 +221,7 @@ async function Overview({ asset, canWork }: { asset: AssetWithRelations; canWork
         {asset.meterUnit && (
           <Card title="Meter">
             <div className="mb-3">
-              <div className="text-2xl font-semibold tabular-nums">
+              <div className="text-3xl font-semibold tracking-tight tabular-nums">
                 {formatNumber(asset.currentMeter)} <span className="text-base font-normal text-neutral-500">{asset.meterUnit}</span>
               </div>
               <div className="text-xs text-neutral-500">Updated {formatDate(asset.meterUpdatedAt)}</div>
@@ -312,7 +312,7 @@ async function PmTab({
                         assetActive &&
                         canWork && (
                           <ButtonForm action={startPmNow.bind(null, task.id)}>
-                            <SubmitButton className="link text-sm" title="Create the work order now, before it's due" pendingText="Creating…">
+                            <SubmitButton className="link text-sm max-md:min-h-11 pointer-coarse:min-h-11" title="Create the work order now, before it's due" pendingText="Creating…">
                               Start early
                             </SubmitButton>
                           </ButtonForm>
@@ -338,10 +338,10 @@ function DowntimeTab({ downtimes, now }: { downtimes: DowntimeRow[]; now: Date }
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
-        {[7, 30, 90].map((days, i) => (
-          <div key={days} className={`rounded-2xl p-3 sm:p-5 ${i % 2 ? "bg-pastel-blue" : "bg-pastel-grey"}`}>
+        {[7, 30, 90].map((days) => (
+          <div key={days} className="card p-3 sm:p-5">
             <div className="text-xs text-ink sm:text-sm">Last {days} days</div>
-            <div className="mt-1 text-lg font-semibold sm:text-2xl">{formatDuration(since(days))}</div>
+            <div className="mt-1 text-lg font-semibold tracking-tight tabular-nums sm:text-3xl">{formatDuration(since(days))}</div>
             <div className="text-xs text-neutral-600">
               {count(days)} time{count(days) === 1 ? "" : "s"} down
             </div>
@@ -421,7 +421,7 @@ async function MeterTab({
     <div className="grid gap-6 @4xl:grid-cols-3">
       <Card title="Readings">
         <div className="mb-3">
-          <div className="text-2xl font-semibold tabular-nums">
+          <div className="text-3xl font-semibold tracking-tight tabular-nums">
             {formatNumber(currentMeter)} <span className="text-base font-normal text-neutral-500">{meterUnit}</span>
           </div>
           <div className="text-xs text-neutral-500">Updated {formatDate(updatedAt)}</div>

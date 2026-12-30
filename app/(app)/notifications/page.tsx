@@ -8,6 +8,7 @@ import { can } from "@/lib/permissions";
 import { getAllOpenWorkOrders } from "@/lib/queries";
 import { Card, PageHeader } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
+import { Icon } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -35,9 +36,9 @@ export default async function NotificationsPage() {
       {overdueMine > 0 && (
         <Link
           href="/work-orders?view=mine&due=overdue"
-          className="mb-4 block rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-800 ring-1 ring-red-200 hover:bg-red-100"
+          className="notice notice-red mb-5 block font-medium transition-colors hover:bg-red-100"
         >
-          {overdueMine} of your work orders {overdueMine === 1 ? "is" : "are"} overdue →
+          {overdueMine} of your work orders {overdueMine === 1 ? "is" : "are"} overdue <Icon name="arrowRight" className="inline size-3.5" />
         </Link>
       )}
       <Card>

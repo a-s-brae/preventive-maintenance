@@ -56,8 +56,8 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
   const openDowntime = wo.asset.downtimes[0];
 
   const statusButton = (status: "OPEN" | "IN_PROGRESS" | "ON_HOLD", label: string, primary = false) => (
-    <ButtonForm action={setWorkOrderStatus.bind(null, wo.id, status)}>
-      <SubmitButton className={primary ? "btn-primary" : "btn-secondary"}>
+    <ButtonForm action={setWorkOrderStatus.bind(null, wo.id, status)} className={primary ? "max-sm:order-first max-sm:w-full" : undefined}>
+      <SubmitButton className={primary ? "btn-primary max-sm:min-h-12 max-sm:w-full" : "btn-secondary"}>
         {label}
       </SubmitButton>
     </ButtonForm>
@@ -143,7 +143,7 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
           <div className="flex items-center gap-2 text-sm text-neutral-500">
             {woNumber(wo.number)} <WoStatusBadge status={wo.status} />
           </div>
-          <h1 className="mt-1 text-xl font-semibold">{wo.title}</h1>
+          <h1 className="page-title mt-1">{wo.title}</h1>
           {/* The essentials, so they're visible on a phone without scrolling to Details. */}
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-neutral-600">
             <Link href={`/assets/${wo.asset.id}`} className="link">
@@ -158,7 +158,7 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
             <span>· {userLabel(wo.assignedTo)}</span>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:justify-end">
           <MoreMenu
             items={[
               ...(canWork && !complete ? [{ label: "Edit work order", href: `/work-orders/${wo.id}/edit` }] : []),
@@ -172,13 +172,13 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
       </div>
 
       {removed && !complete && (
-        <div className="mb-5 rounded-lg bg-neutral-100 px-4 py-3 text-sm text-neutral-700">
+        <div className="notice mb-5">
           <strong className="text-ink">{wo.asset.name} was removed</strong>
           {wo.asset.removedAt ? ` ${formatDate(wo.asset.removedAt)}` : ""}, so this work order no longer counts as open. If the work was done before that, you can still complete it.
         </div>
       )}
       {openDowntime && !complete && (
-        <div className="mb-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200">
+        <div className="notice notice-red mb-5">
           <strong>{wo.asset.name} is down</strong> since {formatDateTime(openDowntime.startedAt)}
           {openDowntime.reason ? ` — ${openDowntime.reason}` : ""}. Completing this work order can mark it back up.
         </div>

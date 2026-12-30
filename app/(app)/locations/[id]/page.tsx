@@ -35,7 +35,7 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
           {node.path.length > 0 && <div className="text-sm text-neutral-500">{node.path.join(" › ")}</div>}
-          <h1 className="text-xl font-semibold">{node.name}</h1>
+          <h1 className="page-title">{node.name}</h1>
           {location?.notes && <p className="mt-1 max-w-2xl text-sm whitespace-pre-wrap text-neutral-600">{location.notes}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">

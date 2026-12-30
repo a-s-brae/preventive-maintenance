@@ -15,6 +15,7 @@ import { RequestGuide, SetupCard, WorkOrderGuide } from "@/components/getting-st
 import { OpenWorkOrderList } from "@/components/work-order-table";
 import { ButtonLink, Card, Delta, DownBadge, Empty, PageHeader, RequestStatusBadge, StatTile, StockBadge, TabTitle } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
+import { Icon } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const user = await requireUser();
   const { denied } = await searchParams;
   const notice = denied && (
-    <p className="mb-5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+    <p className="notice notice-amber mb-5">
       You don&apos;t have access to that page. Ask an admin if you need it.
     </p>
   );
@@ -93,8 +94,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <PageHeader title="Dashboard" />
 
       {down.length > 0 && (
-        <section className="mb-6 rounded-2xl bg-red-50 p-5 sm:p-6">
-          <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-red-900">
+        <section className="mb-6 rounded-2xl bg-red-50 p-5 ring-1 ring-red-200 ring-inset sm:p-6">
+          <h2 className="mb-2 flex items-center gap-2 text-base font-semibold text-red-900">
             <DownBadge /> {down.length} {down.length === 1 ? "machine is" : "machines are"} down
           </h2>
           <ul className="divide-y divide-red-100 text-sm">
@@ -128,16 +129,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       <div className="mb-6 grid grid-cols-2 gap-4 @3xl:grid-cols-4 @3xl:gap-6" data-tour="tiles">
         <StatTile label="Overdue" value={overdue} alert={overdue > 0} href="/work-orders?due=overdue" />
-        <StatTile tone="blue" label="Due this week" value={open.filter((wo) => wo.due.status === "DUE_SOON").length} href="/work-orders?due=soon" />
+        <StatTile label="Due this week" value={open.filter((wo) => wo.due.status === "DUE_SOON").length} href="/work-orders?due=soon" />
         <StatTile
           label="Assigned to me"
           value={mine.length}
-          detail={mineOverdue ? `${mineOverdue} overdue` : undefined}
-          alert={mineOverdue > 0}
+          detail={mineOverdue ? <span className="font-medium text-red-700">{mineOverdue} overdue</span> : undefined}
           href="/work-orders?view=mine"
         />
         <StatTile
-          tone="blue"
           label="Done in 30 days"
           value={completed30}
           detail={<Delta now={completed30} before={completedBefore} period="vs the 30 days before" />}
@@ -147,7 +146,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       {assetCount === 0 ? (
         <div className="rounded-2xl border border-dashed border-neutral-300 p-6 text-center">
-          <h2 className="text-sm font-semibold">No equipment yet</h2>
+          <h2 className="card-title">No equipment yet</h2>
           <p className="mt-1 text-sm text-neutral-600">
             Add your first machine, or load a few samples to see how it works. You can delete them later.
           </p>
@@ -180,7 +179,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 title="Needs attention"
                 actions={
                   <Link href="/work-orders" className="text-xs text-neutral-500 hover:text-ink">
-                    All<span className="sr-only"> work orders</span> →
+                    All<span className="sr-only"> work orders</span> <Icon name="arrowRight" className="inline size-3.5" />
                   </Link>
                 }
               >
@@ -195,7 +194,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                     title="Requests to review"
                     actions={
                       <Link href="/requests" className="text-xs text-neutral-500 hover:text-ink">
-                        All<span className="sr-only"> requests</span> →
+                        All<span className="sr-only"> requests</span> <Icon name="arrowRight" className="inline size-3.5" />
                       </Link>
                     }
                   >
@@ -224,7 +223,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                     title="Low stock"
                     actions={
                       <Link href="/parts?stock=low" className="text-xs text-neutral-500 hover:text-ink">
-                        All<span className="sr-only"> low-stock parts</span> →
+                        All<span className="sr-only"> low-stock parts</span> <Icon name="arrowRight" className="inline size-3.5" />
                       </Link>
                     }
                   >
@@ -281,7 +280,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               title="PMs done on time · 90 days"
               actions={
                 <Link href="/reports" className="text-xs text-neutral-500 hover:text-ink">
-                  Reports →
+                  Reports <Icon name="arrowRight" className="inline size-3.5" />
                 </Link>
               }
             >
@@ -309,8 +308,8 @@ const SHOWN = 6;
 function More({ count, href }: { count: number; href: string }) {
   if (count <= 0) return null;
   return (
-    <Link href={href} className="link mt-3 inline-flex min-h-11 items-center text-sm sm:min-h-6">
-      {count} more →
+    <Link href={href} className="link mt-3 inline-flex min-h-11 items-center gap-1 text-sm sm:min-h-6">
+      {count} more <Icon name="arrowRight" className="size-3.5" />
     </Link>
   );
 }
@@ -344,10 +343,10 @@ async function RequesterHome({ userId, notice, guide }: { userId: string; notice
     <>
       <TabTitle>Home</TabTitle>
       {notice}
-      <div className="mb-6 rounded-2xl bg-pastel-grey p-6 text-center sm:p-8">
-        <h1 className="text-lg font-semibold">Something wrong with equipment?</h1>
+      <div className="mb-6 card p-6 text-center sm:p-8">
+        <h1 className="page-title">Something wrong with equipment?</h1>
         <p className="mt-1 text-sm text-neutral-600">Tell maintenance — it takes a minute.</p>
-        <Link href="/requests/new" className="btn-primary mt-4 px-5 py-2.5" data-tour="report-big">
+        <Link href="/requests/new" className="btn-primary mt-4 px-5 py-2.5 max-sm:w-full max-sm:min-h-12" data-tour="report-big">
           Report a problem
         </Link>
       </div>

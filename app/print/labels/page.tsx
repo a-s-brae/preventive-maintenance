@@ -54,7 +54,7 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
         <PrintButton />
       </header>
       {unreachable && (
-        <p className="mb-5 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200 print:hidden">
+        <p className="notice notice-amber mb-5 print:hidden">
           These codes point to <strong>{base}</strong>, which phones can’t open. Open this page using the network address shown when you start
           the app (for example http://192.168.1.20:3000), or print the labels once the app is online.
         </p>

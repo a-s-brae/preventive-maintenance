@@ -12,6 +12,7 @@ import { MoreMenu } from "@/components/more-menu";
 import { EquipmentTabs } from "@/components/section-tabs";
 import { TreeOptions } from "@/components/tree-select";
 import { ButtonLink, Card, DownBadge, Empty, PageHeader, StatusBadge } from "@/components/ui";
+import { Icon } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -118,7 +119,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
                     <tr key={a.id}>
                       <td>
                         <div className="flex items-start" style={{ paddingLeft: `${a.depth * 1.25}rem` }}>
-                          {a.depth > 0 && <span className="mr-1.5 text-neutral-400">└</span>}
+                          {a.depth > 0 && <Icon name="branch" className="mt-0.5 mr-1.5 size-4 text-neutral-400" />}
                           <div>
                             <Link href={`/assets/${a.id}`} className="link">
                               {a.name}

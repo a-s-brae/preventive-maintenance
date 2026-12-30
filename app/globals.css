@@ -1,16 +1,20 @@
 @import "tailwindcss";
 
-/* Design tokens: a white app with soft grey cards and near-black ink, in A.S.
-   colours: deep teal to act on, the logo's blue and grey as soft tiles. */
+/* Design tokens: white cards on a pale grey page and near-black ink, in A.S.
+   colours: deep teal to act on, the logo's blue and grey as soft tints.
+   Text: page title 24, card title 16, body 14, small 12, headline number 30.
+   Corners: controls 8 (rounded-lg), notices and menus 12 (xl), cards 16 (2xl). */
 @theme {
   --font-sans: "IBM Plex Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --color-ink: #1c1c1c;
-  --color-surface: #f7f9fb; /* cards */
+  --color-page: #f1f5f7;
+  --color-surface: #ffffff; /* cards */
+  --color-field: #87939a; /* edges of inputs: 3:1 on white */
   --color-brand: #1d5a6d;
   --color-pastel-blue: #e3eef4;
   --color-pastel-grey: #eceff1;
-  /* Darker than Tailwind's #737373 so small grey text stays 4.5:1 on the cards. */
+  /* Darker than Tailwind's #737373 so small grey text stays 4.5:1 on the page. */
   --color-neutral-500: #6b6b6b;
 
   --color-accent-50: #f0f6f9;
@@ -51,6 +55,11 @@
 }
 
 @layer base {
+  /* One focus ring for everything you reach with the keyboard (fields have their own). */
+  :focus-visible {
+    outline: 2px solid var(--color-accent-600);
+    outline-offset: 2px;
+  }
   input[type="checkbox"],
   input[type="radio"] {
     accent-color: var(--color-brand);
@@ -60,9 +69,71 @@
 @layer components {
   /* 16px on phones and tablets: iPhones zoom the page in on anything smaller. */
   .input {
-    @apply block w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-ink placeholder:text-neutral-500
-      focus:border-accent-500 focus:ring-2 focus:ring-accent-300 focus:outline-none aria-invalid:border-red-600 disabled:bg-neutral-100 disabled:text-neutral-400
+    @apply block w-full rounded-lg border border-field bg-white px-3 py-2 text-sm text-ink placeholder:text-neutral-500
+      focus:border-accent-600 focus:ring-2 focus:ring-accent-600/35 focus:outline-none aria-invalid:border-red-600 disabled:bg-neutral-100 disabled:text-neutral-400
       max-md:text-base pointer-coarse:text-base;
+    transition:
+      border-color 120ms ease,
+      box-shadow 120ms ease;
+  }
+  /* Dropdowns and date boxes: the same height, and one arrow of our own. The list
+     and the calendar that open are still the browser's (or the phone's). */
+  select.input,
+  input.input {
+    @apply min-h-9.5 max-md:min-h-11 pointer-coarse:min-h-11;
+  }
+  select.input {
+    @apply appearance-none bg-no-repeat pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6b6b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.625rem center;
+    background-size: 1rem;
+  }
+  /* What pages are made of: a white panel, lifted just off the page. */
+  .card {
+    @apply rounded-2xl bg-surface;
+    box-shadow:
+      0 0 0 1px rgb(23 74 90 / 0.07),
+      0 1px 2px rgb(23 74 90 / 0.05),
+      0 4px 12px rgb(23 74 90 / 0.03);
+  }
+  a.card {
+    transition: box-shadow 150ms ease;
+  }
+  @media (hover: hover) {
+    a.card:hover {
+      box-shadow:
+        0 0 0 1px rgb(23 74 90 / 0.16),
+        0 2px 4px rgb(23 74 90 / 0.06),
+        0 8px 20px rgb(23 74 90 / 0.06);
+    }
+  }
+  .page-title {
+    @apply text-2xl font-semibold tracking-tight text-balance text-ink max-sm:text-xl;
+  }
+  .card-title {
+    @apply text-base font-semibold text-ink;
+  }
+  /* A message on the page. */
+  .notice {
+    @apply rounded-xl bg-neutral-100 px-4 py-3 text-sm text-neutral-700 ring-1 ring-neutral-200 ring-inset;
+  }
+  .notice-red {
+    @apply bg-red-50 text-red-800 ring-red-200;
+  }
+  .notice-amber {
+    @apply bg-amber-50 text-amber-900 ring-amber-200;
+  }
+  .notice-green {
+    @apply bg-emerald-50 text-emerald-900 ring-emerald-200;
+  }
+  /* Tabs: a line under the one you're on. */
+  .tab {
+    @apply inline-flex items-center gap-1.5 border-b-2 border-transparent py-2 whitespace-nowrap text-neutral-600 hover:text-ink
+      max-md:min-h-11 pointer-coarse:min-h-11;
+    transition: color 120ms ease;
+  }
+  .tab:is([aria-current="page"], [aria-selected="true"]) {
+    @apply border-brand font-semibold text-ink;
   }
   .btn-primary {
     @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-sm font-medium text-white
@@ -70,20 +141,37 @@
   }
   .btn-secondary {
     @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-ink
-      ring-1 ring-neutral-200 ring-inset hover:bg-neutral-50 disabled:opacity-60;
+      ring-1 ring-neutral-300 ring-inset hover:bg-neutral-50 disabled:opacity-60;
   }
   .btn-danger {
     @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-red-700
-      ring-1 ring-red-200 ring-inset hover:bg-red-50;
+      ring-1 ring-red-200 ring-inset hover:bg-red-50 disabled:opacity-60;
+  }
+  /* The last step of a delete. */
+  .btn-delete {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-red-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-red-800;
+  }
+  /* Delete or Remove on one line of a list. */
+  .link-danger {
+    @apply -mx-1.5 inline-flex items-center rounded-lg px-1.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-60
+      max-md:min-h-11 max-md:px-2.5 max-md:text-sm pointer-coarse:min-h-11 pointer-coarse:px-2.5;
+  }
+  /* Finger-sized on phones and tablets. */
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger,
+  .btn-delete,
+  .chip {
+    @apply max-md:min-h-11 pointer-coarse:min-h-11;
   }
   /* Bare icon button, as in the top bar; finger-sized on touch screens. */
   .btn-ghost {
-    @apply relative inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-neutral-100 aria-pressed:bg-neutral-100
+    @apply relative inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-neutral-900/6 aria-pressed:bg-neutral-900/6
       max-md:size-11 pointer-coarse:size-11;
   }
   .btn-icon {
-    @apply inline-flex size-9 items-center justify-center rounded-lg bg-white text-sm text-neutral-600 ring-1 ring-neutral-200 ring-inset
-      hover:bg-neutral-50 disabled:opacity-40;
+    @apply inline-flex size-9 items-center justify-center rounded-lg bg-white text-sm text-neutral-600 ring-1 ring-neutral-300 ring-inset
+      hover:bg-neutral-50 disabled:opacity-40 max-md:size-11 pointer-coarse:size-11;
   }
   /* Every button gives a little under your finger. */
   .btn-primary,
@@ -91,21 +179,25 @@
   .btn-danger,
   .btn-ghost,
   .btn-icon,
+  .btn-delete,
   .chip {
-    transition: scale 160ms var(--ease-out);
+    transition:
+      scale 160ms var(--ease-out),
+      background-color 120ms ease,
+      color 120ms ease;
   }
-  :is(.btn-primary, .btn-secondary, .btn-danger, .btn-ghost, .btn-icon, .chip):active:not(:disabled) {
+  :is(.btn-primary, .btn-secondary, .btn-danger, .btn-ghost, .btn-icon, .btn-delete, .chip):active:not(:disabled) {
     scale: 0.97;
   }
   /* A filter you switch on and off (set aria-pressed). */
   .chip {
-    @apply inline-flex items-center rounded-lg bg-neutral-100 px-3 py-1 text-sm whitespace-nowrap text-neutral-700 hover:bg-neutral-200;
+    @apply inline-flex items-center rounded-lg bg-white px-3 py-1.5 text-sm whitespace-nowrap text-neutral-700 ring-1 ring-neutral-300 ring-inset hover:bg-neutral-50;
   }
   .chip[aria-pressed="true"] {
-    @apply bg-brand text-white hover:bg-accent-800;
+    @apply bg-brand text-white ring-brand hover:bg-accent-800;
   }
   .table {
-    @apply w-full text-left text-sm;
+    @apply w-full text-left text-sm tabular-nums;
   }
   .table th {
     @apply border-b border-neutral-200 px-3 py-2.5 text-xs font-normal text-neutral-500;
@@ -115,6 +207,15 @@
   }
   .table tbody tr:last-child td {
     @apply border-b-0;
+  }
+  /* The row under the mouse, in lists that open something. */
+  .table tbody td {
+    transition: background-color 120ms ease;
+  }
+  @media (hover: hover) {
+    .table tbody tr:has(a):hover td {
+      background: var(--color-accent-50);
+    }
   }
   .link {
     @apply font-medium text-ink hover:text-accent-700 hover:underline;
@@ -150,6 +251,53 @@
   }
   .drawer[open]::backdrop {
     opacity: 0;
+  }
+}
+
+/* "Are you sure?": a small window, or a sheet from the bottom edge on a phone. */
+.confirm {
+  opacity: 0;
+  scale: 0.97;
+}
+.confirm,
+.confirm::backdrop {
+  transition:
+    translate 150ms var(--ease-out),
+    scale 150ms var(--ease-out),
+    opacity 150ms var(--ease-out),
+    overlay 150ms allow-discrete,
+    display 150ms allow-discrete;
+}
+.confirm::backdrop {
+  background: rgb(28 28 28 / 0.4);
+  opacity: 0;
+}
+.confirm[open],
+.confirm[open]::backdrop {
+  opacity: 1;
+  scale: 1;
+  translate: 0;
+  transition-duration: 200ms;
+}
+@media (width < 40rem) {
+  .confirm {
+    scale: 1;
+    translate: 0 100%;
+  }
+}
+@starting-style {
+  .confirm[open] {
+    opacity: 0;
+    scale: 0.97;
+  }
+  .confirm[open]::backdrop {
+    opacity: 0;
+  }
+  @media (width < 40rem) {
+    .confirm[open] {
+      scale: 1;
+      translate: 0 100%;
+    }
   }
 }
 
@@ -228,7 +376,7 @@
 
 /* Less motion: fades instead of slides and scaling. */
 @media (prefers-reduced-motion: reduce) {
-  :is(.btn-primary, .btn-secondary, .btn-danger, .btn-ghost, .btn-icon, .chip):active:not(:disabled) {
+  :is(.btn-primary, .btn-secondary, .btn-danger, .btn-ghost, .btn-icon, .btn-delete, .chip):active:not(:disabled) {
     scale: none;
     opacity: 0.8;
   }
@@ -243,6 +391,17 @@
     .drawer[open] {
       translate: none;
       opacity: 0;
+    }
+  }
+  .confirm,
+  .confirm[open] {
+    scale: none;
+    translate: none;
+  }
+  @starting-style {
+    .confirm[open] {
+      scale: none;
+      translate: none;
     }
   }
   .menu,
@@ -264,9 +423,14 @@
   }
 }
 
-/* The page behind an open dialog (the phone menu) stays put. */
-html:has(dialog[open]) {
+/* The page behind an open dialog stays put. */
+html:has(.drawer[open]) {
   overflow: hidden;
+}
+@media (width < 40rem) {
+  html:has(.confirm[open]) {
+    overflow: hidden;
+  }
 }
 
 @media print {

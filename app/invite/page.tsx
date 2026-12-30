@@ -19,13 +19,13 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
         </div>
         {user && typeof token === "string" ? (
           <>
-            <h1 className="text-xl font-semibold text-ink">Welcome{user.name ? `, ${user.name}` : ""}</h1>
+            <h1 className="page-title">Welcome{user.name ? `, ${user.name}` : ""}</h1>
             <p className="mt-1 mb-6 text-sm text-neutral-600">Choose a password. You’ll sign in with it and your work email.</p>
             <AcceptInviteForm action={acceptInvite.bind(null, token)} email={user.email} />
           </>
         ) : (
           <>
-            <h1 className="text-xl font-semibold text-ink">This invite doesn’t work any more</h1>
+            <h1 className="page-title">This invite doesn’t work any more</h1>
             <p className="mt-2 text-sm text-neutral-600">
               It has expired, was already used, or was replaced by a newer one. If you’ve set your password, sign in. If not, ask the person who
               invited you for a new invite.

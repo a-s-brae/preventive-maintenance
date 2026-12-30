@@ -7,6 +7,7 @@ import { formatNumber, toDateInput, type FormState } from "@/lib/forms";
 import { UPDATED } from "@/lib/keep-on-failure";
 import { SaveQueue, type SaveState } from "@/lib/save-queue";
 import { ActionForm, Field, SubmitButton } from "./form";
+import { Icon } from "./icons";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
 type SaveAnswer = (index: number, raw: string, note: string) => Promise<{ error?: string }>;
@@ -127,18 +128,18 @@ export function CompleteForm({
         <textarea ref={notes} name="notes" rows={4} className="input" placeholder="What was done, parts used, issues found…" />
       </Field>
       {canFollowUp && flagged.size > 0 && (
-        <label className="flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-200">
+        <label className="flex items-start gap-2 notice notice-red">
           <input type="checkbox" name="followUp" defaultChecked className="mt-0.5 size-4" />
           <span>Create a repair work order for the {flagged.size === 1 ? "problem" : `${flagged.size} problems`} found</span>
         </label>
       )}
       {assetDown && (
-        <label className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900 ring-1 ring-emerald-200">
+        <label className="flex items-center gap-2 notice notice-green">
           <input type="checkbox" name="assetUp" defaultChecked className="size-4" />
           Equipment is running again (ends the downtime)
         </label>
       )}
-      <SubmitButton>Mark complete</SubmitButton>
+      <SubmitButton className="btn-primary max-sm:min-h-12 max-sm:w-full">Mark complete</SubmitButton>
     </ActionForm>
   );
 }
@@ -150,7 +151,7 @@ function SaveIndicator({ state, checklist, onRetry }: { state: SaveState; checkl
     case "saving":
       return <span className="text-neutral-500">Saving…</span>;
     case "saved":
-      return <span className="text-emerald-700">✓ All answers saved</span>;
+      return <span className="inline-flex items-center gap-1 text-emerald-700"><Icon name="check" className="size-3.5" /> All answers saved</span>;
     case "error":
       return (
         <div className="space-y-1 pb-1 font-medium text-red-700">
@@ -216,7 +217,7 @@ function ChecklistRow({
     <li className="px-4 py-2.5 text-sm">
       <div className={`flex justify-between gap-3 ${item.type === "PASS_FAIL" ? "flex-wrap items-center sm:flex-nowrap" : "items-center"}`}>
         {item.type === "CHECK" && (
-          <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3 sm:min-h-0 sm:gap-2">
+          <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3 sm:min-h-0 pointer-coarse:min-h-11 sm:gap-2">
             <input
               type="checkbox"
               name={name}
@@ -235,7 +236,7 @@ function ChecklistRow({
                 <label key={v} className="relative cursor-pointer">
                   <input type="radio" name={name} value={v} required checked={raw === v} onChange={() => change({ raw: v }, false)} className="peer sr-only" />
                   <span
-                    className={`inline-flex min-h-11 min-w-14 items-center justify-center rounded-lg px-3 text-sm font-medium sm:min-h-8 sm:min-w-0 sm:text-xs ring-1 ring-neutral-300 ring-inset peer-focus-visible:ring-2 peer-focus-visible:ring-accent-500 ${
+                    className={`inline-flex min-h-11 min-w-14 items-center justify-center rounded-lg px-3 text-sm font-medium sm:min-h-8 pointer-coarse:min-h-11 sm:min-w-0 sm:text-xs ring-1 ring-neutral-300 ring-inset peer-focus-visible:ring-2 peer-focus-visible:ring-accent-500 ${
                       v === "PASS"
                         ? "peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:ring-emerald-600"
                         : v === "FAIL"
@@ -279,7 +280,7 @@ function ChecklistRow({
           </label>
         )}
         {!showNote && (
-          <button type="button" onClick={() => setShowNote(true)} className="min-h-11 shrink-0 px-1 text-xs text-accent-700 hover:underline sm:min-h-8">
+          <button type="button" onClick={() => setShowNote(true)} className="min-h-11 shrink-0 px-1 text-xs text-accent-700 hover:underline sm:min-h-8 pointer-coarse:min-h-11">
             + Note
           </button>
         )}

@@ -36,13 +36,13 @@ export default async function PeoplePage({
         New people start as <strong>Requesters</strong>. Open a person to change their role or password.
       </p>
       {(sp.added || sp.invited || sp.passwordSet) && (
-        <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 ring-1 ring-emerald-200">
+        <p className="notice notice-green mb-5">
           {sp.invited ? "Invite sent. The link in it works for 7 days." : sp.added ? "Added. Give them their starting password; they can change it on their Account page." : "Password saved. They've been signed out everywhere else."}
         </p>
       )}
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
-          <div key={r} className="rounded-2xl bg-surface p-4 text-sm">
+          <div key={r} className="card p-4 text-sm">
             <div className="font-medium">
               {ROLE_LABEL[r]} <span className="text-neutral-500">· {people.filter((p) => p.role === r && p.active).length}</span>
             </div>
@@ -104,9 +104,11 @@ export default async function PeoplePage({
               a summary. No email when there&apos;s nothing to report.
             </p>
             {emailConfigured() ? (
-              <p className="text-emerald-800">✓ Email is set up.</p>
+              <p className="flex items-center gap-1.5 text-emerald-800">
+                <Icon name="check" className="size-4" /> Email is set up.
+              </p>
             ) : (
-              <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900 ring-1 ring-amber-200">
+              <p className="notice notice-amber">
                 Email isn&apos;t set up, so nothing is sent (see the README). You can still preview it.
               </p>
             )}

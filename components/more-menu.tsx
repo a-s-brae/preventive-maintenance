@@ -2,6 +2,7 @@
 
 import Link from "@/components/link";
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "./icons";
 
 export interface MenuItem {
   label: string;
@@ -36,14 +37,12 @@ export function MoreMenu({ items, label = "More" }: { items: MenuItem[]; label?:
   }, [open]);
 
   if (items.length === 0) return null;
-  const itemClass = "block px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-50 -outline-offset-2";
+  const itemClass = "block px-3 py-2 max-md:py-3 pointer-coarse:py-3 text-sm text-neutral-700 hover:bg-neutral-50 -outline-offset-2";
   return (
     <div ref={ref} className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="btn-secondary gap-1 px-3">
         {label}
-        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" className="size-4 text-neutral-500">
-          <path fillRule="evenodd" d="M5.2 7.2a.75.75 0 0 1 1.06.02L10 11.1l3.74-3.88a.75.75 0 1 1 1.08 1.04l-4.28 4.44a.75.75 0 0 1-1.08 0L5.18 8.26a.75.75 0 0 1 .02-1.06z" clipRule="evenodd" />
-        </svg>
+        <Icon name="chevronDown" className="size-4 text-neutral-500" />
       </button>
       <div hidden={!open} className="menu absolute right-0 z-30 mt-1 w-56 overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-neutral-200">
         {items.map((item) =>

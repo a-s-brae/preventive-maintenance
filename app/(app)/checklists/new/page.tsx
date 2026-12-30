@@ -33,7 +33,7 @@ export default async function NewTemplatePage({ searchParams }: { searchParams: 
               </option>
             ))}
           </select>
-          <button type="submit" className="btn-secondary py-1.5">
+          <button type="submit" className="btn-secondary">
             Load
           </button>
         </form>

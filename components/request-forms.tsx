@@ -53,7 +53,7 @@ export function RequestForm({
           </select>
         </Field>
       </div>
-      {canBeDown && <label className="flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-200">
+      {canBeDown && <label className="flex items-start gap-2 notice notice-red">
         <input type="checkbox" name="assetDown" className="mt-0.5 size-4" />
         <span>
           <strong className="font-medium">The machine is down</strong>: stopped or can't be used. Starts logging downtime.

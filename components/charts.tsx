@@ -52,7 +52,7 @@ export function BarList({
             </div>
             <div className="flex h-2" title={r.detail}>
               {/* Segments sit side by side with a 2px gap; the bar's end is rounded. */}
-              <div className="flex overflow-hidden rounded-r" style={{ width: `${(totals[i] / top) * 100}%` }}>
+              <div className="grow-right flex overflow-hidden rounded-r" style={{ width: `${(totals[i] / top) * 100}%` }}>
                 {series.map((s) =>
                   r.values[s.key] ? (
                     <div key={s.key} className="h-full border-l-2 border-surface first:border-l-0" style={{ flex: r.values[s.key], background: s.color }} />
@@ -95,7 +95,7 @@ export function Donut({ slices, center, centerLabel, emptyText }: { slices: Slic
     <div className="flex flex-wrap items-center gap-x-8 gap-y-5">
       <div className="relative size-36 shrink-0">
         {/* r = 100 / 2π, so the circumference is 100 and dash lengths are percentages. */}
-        <svg viewBox="-0.5 -0.5 37 37" className="size-full -rotate-90" aria-hidden="true">
+        <svg viewBox="-0.5 -0.5 37 37" className="draw-ring size-full -rotate-90" aria-hidden="true">
           {shown.map((s) => {
             const pct = (s.value / total) * 100;
             const dash = Math.max(0.01, pct - gap);

@@ -236,7 +236,7 @@ function ChecklistRow({
                 <label key={v} className="relative cursor-pointer">
                   <input type="radio" name={name} value={v} required checked={raw === v} onChange={() => change({ raw: v }, false)} className="peer sr-only" />
                   <span
-                    className={`inline-flex min-h-11 min-w-14 items-center justify-center rounded-lg px-3 text-sm font-medium sm:min-h-8 pointer-coarse:min-h-11 sm:min-w-0 sm:text-xs ring-1 ring-neutral-300 ring-inset peer-focus-visible:ring-2 peer-focus-visible:ring-accent-500 ${
+                    className={`press inline-flex min-h-11 min-w-14 items-center justify-center rounded-lg px-3 text-sm font-medium sm:min-h-8 pointer-coarse:min-h-11 sm:min-w-0 sm:text-xs ring-1 ring-neutral-300 ring-inset peer-focus-visible:ring-2 peer-focus-visible:ring-accent-500 ${
                       v === "PASS"
                         ? "peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:ring-emerald-600"
                         : v === "FAIL"

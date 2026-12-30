@@ -13,6 +13,7 @@ import { ASSET_STATUS_LABEL, woNumber } from "@/lib/work-orders";
 import { can } from "@/lib/permissions";
 import { Attachments } from "@/components/attachments";
 import { DownForm } from "@/components/down-form";
+import { EquipmentPhoto } from "@/components/equipment-photo";
 import { MoreMenu } from "@/components/more-menu";
 import { CorrectMeterForm, MeterForm } from "@/components/meter-form";
 import { CompletedWorkOrderTable, OpenWorkOrderList } from "@/components/work-order-table";
@@ -63,46 +64,49 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
     <>
       <TabTitle>{asset.name}</TabTitle>
       {/* Header */}
-      <div className="mb-5">
-        <div className="text-sm text-neutral-500">
-          {location ? (
-            <Link href={`/locations/${location.id}`} className="hover:underline">
-              {pathLabel(location)}
-            </Link>
-          ) : (
-            "No location"
-          )}
-          {asset.parent && (
-            <>
-              {" · part of "}
-              <Link href={`/assets/${asset.parent.id}`} className="link">
-                {asset.parent.name}
-              </Link>
-            </>
-          )}
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-x-3 gap-y-4">
+        <div className="flex min-w-0 items-start gap-4 max-sm:w-full">
+          <EquipmentPhoto assetId={asset.id} photoId={asset.photoId} name={asset.name} canEdit={canWork && !removed} />
+          <div className="min-w-0">
+            <div className="text-sm text-neutral-500">
+              {location ? (
+                <Link href={`/locations/${location.id}`} className="hover:underline">
+                  {pathLabel(location)}
+                </Link>
+              ) : (
+                "No location"
+              )}
+              {asset.parent && (
+                <>
+                  {" · part of "}
+                  <Link href={`/assets/${asset.parent.id}`} className="link">
+                    {asset.parent.name}
+                  </Link>
+                </>
+              )}
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="page-title">{asset.name}</h1>
+              {!removed && (openDowntime ? <DownBadge since={`since ${formatDateTime(openDowntime.startedAt)}`} /> : <StatusDot tone="green">Running</StatusDot>)}
+              {asset.status !== "ACTIVE" && <span className="text-xs text-neutral-500 uppercase">{ASSET_STATUS_LABEL[asset.status]}</span>}
+            </div>
+          </div>
         </div>
-        <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="page-title">{asset.name}</h1>
-            {!removed && (openDowntime ? <DownBadge since={`since ${formatDateTime(openDowntime.startedAt)}`} /> : <StatusDot tone="green">Running</StatusDot>)}
-            {asset.status !== "ACTIVE" && <span className="text-xs text-neutral-500 uppercase">{ASSET_STATUS_LABEL[asset.status]}</span>}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {canWork && !openDowntime && !removed && <DownForm action={markAssetDown.bind(null, asset.id)} />}
-            <MoreMenu
-              items={[
-                ...(removed ? [] : [{ label: "Report a problem", href: `/requests/new?assetId=${asset.id}` }]),
-                { label: "Print maintenance history", href: `/print/assets/${asset.id}`, newTab: true },
-                ...(removed ? [] : [{ label: "Print QR label", href: `/print/labels?asset=${asset.id}`, newTab: true }]),
-                ...(canManage && !removed
-                  ? [{ label: "Add attached equipment", href: `/assets/new?parentId=${asset.id}${asset.locationId ? `&locationId=${asset.locationId}` : ""}` }]
-                  : []),
-                ...(canManage ? [{ label: "Edit details", href: `/assets/${asset.id}/edit` }] : []),
-                ...(canManage && !removed ? [{ label: "Remove equipment", href: `/assets/${asset.id}/remove` }] : []),
-              ]}
-            />
-            {canWork && !removed && <ButtonLink href={`/work-orders/new?assetId=${asset.id}`}>+ Work order</ButtonLink>}
-          </div>
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:justify-end">
+          {canWork && !openDowntime && !removed && <DownForm action={markAssetDown.bind(null, asset.id)} />}
+          <MoreMenu
+            items={[
+              ...(removed ? [] : [{ label: "Report a problem", href: `/requests/new?assetId=${asset.id}` }]),
+              { label: "Print maintenance history", href: `/print/assets/${asset.id}`, newTab: true },
+              ...(removed ? [] : [{ label: "Print QR label", href: `/print/labels?asset=${asset.id}`, newTab: true }]),
+              ...(canManage && !removed
+                ? [{ label: "Add attached equipment", href: `/assets/new?parentId=${asset.id}${asset.locationId ? `&locationId=${asset.locationId}` : ""}` }]
+                : []),
+              ...(canManage ? [{ label: "Edit details", href: `/assets/${asset.id}/edit` }] : []),
+              ...(canManage && !removed ? [{ label: "Remove equipment", href: `/assets/${asset.id}/remove` }] : []),
+            ]}
+          />
+          {canWork && !removed && <ButtonLink href={`/work-orders/new?assetId=${asset.id}`}>+ Work order</ButtonLink>}
         </div>
       </div>
 
@@ -164,7 +168,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
       {tab === "pm" && <PmTab assetId={asset.id} meterUnit={asset.meterUnit} assetActive={asset.status === "ACTIVE"} canManage={canManage && !removed} canWork={canWork} />}
       {tab === "downtime" && <DowntimeTab downtimes={asset.downtimes} now={now} />}
       {tab === "meter" && asset.meterUnit && <MeterTab assetId={asset.id} meterUnit={asset.meterUnit} currentMeter={asset.currentMeter} updatedAt={asset.meterUpdatedAt} canWork={canWork && !removed} canManage={canManage && !removed} />}
-      {tab === "files" && <FilesTab assetId={asset.id} meId={me.id} canWork={canWork} canManage={canManage} />}
+      {tab === "files" && <FilesTab assetId={asset.id} photoId={asset.photoId} meId={me.id} canWork={canWork} canManage={canManage} />}
     </>
   );
 }
@@ -465,13 +469,14 @@ async function MeterTab({
   );
 }
 
-async function FilesTab({ assetId, meId, canWork, canManage }: { assetId: string; meId: string; canWork: boolean; canManage: boolean }) {
+async function FilesTab({ assetId, photoId, meId, canWork, canManage }: { assetId: string; photoId: string | null; meId: string; canWork: boolean; canManage: boolean }) {
   const attachments = await db.attachment.findMany({ where: { assetId }, orderBy: { createdAt: "desc" }, include: { uploadedBy: true } });
   return (
     <Card title="Photos & documents">
       <Attachments
         attachments={attachments}
         target={{ assetId }}
+        mainPhoto={canWork ? { assetId, id: photoId } : undefined}
         canUpload={canWork}
         canDelete={(a) => canWork && (a.uploadedById === meId || canManage)}
       />

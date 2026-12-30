@@ -185,7 +185,7 @@ export function LineChart({ labels, titles, series, label }: { labels: string[];
           ))}
           {/* The points sit inset from the grid's ends, so the first and last week's labels fit under them. */}
           <div ref={box} className="absolute inset-y-0 inset-x-4">
-            <svg viewBox={`0 0 ${Math.max(1, n - 1)} 100`} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" aria-hidden="true">
+            <svg key={label} viewBox={`0 0 ${Math.max(1, n - 1)} 100`} preserveAspectRatio="none" className="draw-line absolute inset-0 size-full overflow-visible" aria-hidden="true">
               {series.map((s) => {
                 const d = monotonePath(s.values.map(y));
                 return (
@@ -196,21 +196,21 @@ export function LineChart({ labels, titles, series, label }: { labels: string[];
                 );
               })}
             </svg>
-            {active == null &&
-              ends.map((e, i) => (
-                <span key={e.s.key}>
-                  <span
-                    className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface"
-                    style={{ left: "100%", top: `${e.y}%`, background: e.s.color }}
-                  />
-                  <span
-                    className="pointer-events-none absolute right-1 text-xs font-medium text-ink tabular-nums"
-                    style={{ top: `${e.y}%`, transform: `translateY(${close && i === 1 ? "6px" : "calc(-100% - 6px)"})` }}
-                  >
-                    {e.v}
-                  </span>
+            {/* Hidden, not removed, while reading a week, or they'd fade in all over again. */}
+            {ends.map((e, i) => (
+              <span key={e.s.key} className={`draw-end ${active != null ? "invisible" : ""}`}>
+                <span
+                  className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface"
+                  style={{ left: "100%", top: `${e.y}%`, background: e.s.color }}
+                />
+                <span
+                  className="pointer-events-none absolute right-1 text-xs font-medium text-ink tabular-nums"
+                  style={{ top: `${e.y}%`, transform: `translateY(${close && i === 1 ? "6px" : "calc(-100% - 6px)"})` }}
+                >
+                  {e.v}
                 </span>
-              ))}
+              </span>
+            ))}
             {active != null && (
               <>
                 <div className="pointer-events-none absolute inset-y-0 w-px bg-neutral-400" style={{ left: `${x(active)}%` }} />
@@ -317,7 +317,7 @@ export function StackedColumns({
                 >
                   {/* The stack: segments bottom-up, a 2px card-coloured gap between them. */}
                   <div
-                    className={`absolute bottom-0 left-1/2 flex w-full max-w-6 -translate-x-1/2 flex-col-reverse overflow-hidden rounded-t transition-opacity ${active != null && active !== i ? "opacity-50" : ""}`}
+                    className={`grow-up absolute bottom-0 left-1/2 flex w-full max-w-6 -translate-x-1/2 flex-col-reverse overflow-hidden rounded-t transition-opacity ${active != null && active !== i ? "opacity-50" : ""}`}
                     style={{ height: `${(totals[i] / top) * 100}%` }}
                   >
                     {series.map((s) => {

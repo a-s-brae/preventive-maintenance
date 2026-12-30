@@ -14,6 +14,9 @@ export const PIECE_BYTES = 4 * 1024 * 1024;
 /** How long piece `part` (from 0) of a file must be; 0 when there's no such piece. */
 export const pieceLength = (size: number, part: number) => Math.max(0, Math.min(PIECE_BYTES, size - part * PIECE_BYTES));
 
+/** Where a main photo's small copy is kept, among its pieces (which count from 0). */
+export const SMALL_PART = -1;
+
 export const isImage = (mimeType: string) => mimeType.startsWith("image/");
 
 export function formatBytes(n: number): string {

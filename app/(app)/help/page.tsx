@@ -271,6 +271,9 @@ function staffSections(admin: boolean): Section[] {
               its Downtime tab and in the reports.
             </>,
             <>
+              Give each machine a photo: open it and press <B>Add photo</B>. On a phone you can take one there and then.
+            </>,
+            <>
               Keep manuals and nameplate photos on the machine&apos;s <B>Files</B> tab.
             </>,
             <>

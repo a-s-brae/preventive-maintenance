@@ -90,7 +90,7 @@ export function Sidebar({
                     <Link
                       href={item.href}
                       aria-current={here ? "page" : undefined}
-                      className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors max-md:min-h-11 pointer-coarse:min-h-11 ${here ? "bg-accent-200/70 font-medium text-accent-800" : "text-ink hover:bg-neutral-900/5"}`}
+                      className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors max-md:min-h-11 pointer-coarse:min-h-11 ${here ? "bg-accent-200/70 font-medium text-accent-800" : "text-ink hover:bg-neutral-900/5 active:bg-neutral-900/10"}`}
                     >
                       <Icon name={item.icon} />
                       <span className="flex-1 truncate">{item.label}</span>
@@ -161,7 +161,7 @@ function QuickLinks({ favorites, recent }: { favorites: PageLink[]; recent: Page
         <ul className="space-y-0.5" role="tabpanel">
           {list.map((l) => (
             <li key={l.href}>
-              <Link href={l.href} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-ink transition-colors max-md:min-h-11 pointer-coarse:min-h-11 hover:bg-neutral-900/5" title={l.title}>
+              <Link href={l.href} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-ink transition-colors max-md:min-h-11 pointer-coarse:min-h-11 hover:bg-neutral-900/5 active:bg-neutral-900/10" title={l.title}>
                 <span className="size-1.5 shrink-0 rounded-full bg-neutral-300" aria-hidden="true" />
                 <span className="truncate">{l.title}</span>
               </Link>

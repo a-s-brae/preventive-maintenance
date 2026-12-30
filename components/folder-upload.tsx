@@ -6,6 +6,7 @@ import { useState } from "react";
 import { fileType } from "@/lib/files";
 import { matchFolder, type FolderAsset, type FolderMatch } from "@/lib/folder-match";
 import { FormError } from "./form";
+import { Icon } from "./icons";
 import { LOST, uploadFile } from "./upload-button";
 
 type Row = FolderMatch & { file: File; done?: boolean; /** The upload was tried and didn't work. */ failed?: boolean };
@@ -30,7 +31,7 @@ export function FolderUpload({ assets }: { assets: FolderAsset[] }) {
     let lost = false;
     for (const [i, row] of ready.entries()) {
       setProgress(`Attaching ${i + 1} of ${ready.length}…`);
-      const problem = await uploadFile(row.file, { assetId: row.asset!.id });
+      const { problem = null } = await uploadFile(row.file, { assetId: row.asset!.id });
       if (problem === LOST) lost = true;
       setRows((all) => all!.map((r) => (r.path === row.path ? { ...r, problem, done: !problem, failed: !!problem } : r)));
     }
@@ -83,6 +84,7 @@ export function FolderUpload({ assets }: { assets: FolderAsset[] }) {
           <div className="flex flex-wrap items-center gap-3">
             {(ready.length > 0 || progress) && (
               <button type="button" onClick={attach} disabled={!!progress} className="btn-primary">
+                {progress && <Icon name="spinner" className="size-4 animate-spin" />}
                 {progress ?? `Attach ${ready.length} file${ready.length === 1 ? "" : "s"}`}
               </button>
             )}

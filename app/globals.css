@@ -97,7 +97,9 @@
       0 4px 12px rgb(23 74 90 / 0.03);
   }
   a.card {
-    transition: box-shadow 150ms ease;
+    transition:
+      box-shadow 150ms ease,
+      scale 160ms var(--ease-out);
   }
   @media (hover: hover) {
     a.card:hover {
@@ -180,14 +182,19 @@
   .btn-ghost,
   .btn-icon,
   .btn-delete,
-  .chip {
+  .chip,
+  .press {
     transition:
       scale 160ms var(--ease-out),
       background-color 120ms ease,
       color 120ms ease;
   }
-  :is(.btn-primary, .btn-secondary, .btn-danger, .btn-ghost, .btn-icon, .btn-delete, .chip):active:not(:disabled) {
+  :is(.btn-primary, .btn-secondary, .btn-danger, .btn-ghost, .btn-icon, .btn-delete, .chip, .press):active:not(:disabled) {
     scale: 0.97;
+  }
+  /* Bigger things give less; rows (below) and menu lines darken instead. */
+  a.card:active {
+    scale: 0.99;
   }
   /* A filter you switch on and off (set aria-pressed). */
   .chip {
@@ -216,6 +223,9 @@
     .table tbody tr:has(a):hover td {
       background: var(--color-accent-50);
     }
+  }
+  .table tbody tr:has(a:active) td {
+    background: var(--color-accent-100);
   }
   .link {
     @apply font-medium text-ink hover:text-accent-700 hover:underline;
@@ -374,11 +384,93 @@
   }
 }
 
+/* The next page's outline while it loads. Not shown for the first moment, so quick pages don't flicker. */
+.skeleton {
+  animation:
+    fade 150ms 100ms backwards,
+    breathe 1.4s 250ms ease-in-out infinite alternate;
+}
+/* Dashboard: cards settle in one after another, then the charts draw themselves. Once per visit. */
+.rise {
+  animation: rise 280ms calc(var(--i, 0) * 40ms) var(--ease-out) backwards;
+}
+.draw-line {
+  animation: draw-line 700ms 150ms var(--ease-out) backwards;
+}
+.draw-end {
+  animation: fade 200ms 550ms backwards;
+}
+.draw-ring circle {
+  animation: draw-ring 700ms 150ms var(--ease-out) backwards;
+}
+.grow-up {
+  transform-origin: bottom;
+  animation: grow-up 400ms var(--ease-out) backwards;
+}
+.grow-right {
+  transform-origin: left;
+  animation: grow-right 400ms var(--ease-out) backwards;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes breathe {
+  to {
+    opacity: 0.5;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+/* A little past the edges, so the line's own thickness isn't cut. */
+@keyframes draw-line {
+  from {
+    clip-path: inset(-8px 100% -8px -8px);
+  }
+  to {
+    clip-path: inset(-8px);
+  }
+}
+@keyframes draw-ring {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes grow-right {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 /* Less motion: fades instead of slides and scaling. */
 @media (prefers-reduced-motion: reduce) {
-  :is(.btn-primary, .btn-secondary, .btn-danger, .btn-ghost, .btn-icon, .btn-delete, .chip):active:not(:disabled) {
+  :is(.btn-primary, .btn-secondary, .btn-danger, .btn-ghost, .btn-icon, .btn-delete, .chip, .press):active:not(:disabled) {
     scale: none;
     opacity: 0.8;
+  }
+  a.card:active {
+    scale: none;
+  }
+  .rise,
+  .draw-line,
+  .draw-end,
+  .draw-ring circle,
+  .grow-up,
+  .grow-right {
+    animation: none;
+  }
+  .skeleton {
+    animation: fade 150ms 100ms backwards;
   }
   .drawer {
     translate: none;
@@ -436,6 +528,14 @@ html:has(.drawer[open]) {
 @media print {
   body {
     background: white;
+  }
+  .rise,
+  .draw-line,
+  .draw-end,
+  .draw-ring circle,
+  .grow-up,
+  .grow-right {
+    animation: none;
   }
   @page {
     margin: 0.5in;

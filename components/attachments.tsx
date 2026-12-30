@@ -1,9 +1,9 @@
 import type { Attachment, User } from "@prisma/client";
-import { deleteAttachment } from "@/lib/actions";
+import { deleteAttachment, setAssetPhoto } from "@/lib/actions";
 import { formatDate } from "@/lib/forms";
 import { formatBytes, isImage } from "@/lib/files";
 import { userLabel } from "@/lib/queries";
-import { ConfirmButton } from "./form";
+import { ButtonForm, ConfirmButton, SubmitButton } from "./form";
 import { Empty } from "./ui";
 import { UploadButton } from "./upload-button";
 import { Icon } from "./icons";
@@ -17,6 +17,7 @@ export function Attachments({
   canUpload,
   canDelete,
   emptyText = "No photos or files yet.",
+  mainPhoto,
 }: {
   attachments: Row[];
   target: { workOrderId: string } | { assetId: string };
@@ -25,6 +26,8 @@ export function Attachments({
   canDelete: (a: Row) => boolean;
   /** Shown when there are none; null shows nothing (the upload button says it all). */
   emptyText?: string | null;
+  /** Equipment only: which photo is its main one, for people who may change that. */
+  mainPhoto?: { assetId: string; id: string | null };
 }) {
   const photos = attachments.filter((a) => isImage(a.mimeType));
   const docs = attachments.filter((a) => !isImage(a.mimeType));
@@ -49,6 +52,19 @@ export function Attachments({
                   </ConfirmButton>
                 )}
               </div>
+              {mainPhoto && (
+                <div className="px-2 pb-1.5 text-xs">
+                  {a.id === mainPhoto.id ? (
+                    <span className="inline-flex items-center gap-1 py-1 font-medium text-emerald-700 max-md:min-h-11 pointer-coarse:min-h-11">
+                      <Icon name="check" className="size-3.5" /> Main photo
+                    </span>
+                  ) : (
+                    <ButtonForm action={setAssetPhoto.bind(null, mainPhoto.assetId, a.id)}>
+                      <SubmitButton className="link inline-flex items-center gap-1 py-1 max-md:min-h-11 pointer-coarse:min-h-11">Use as main photo</SubmitButton>
+                    </ButtonForm>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>

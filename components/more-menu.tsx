@@ -37,7 +37,7 @@ export function MoreMenu({ items, label = "More" }: { items: MenuItem[]; label?:
   }, [open]);
 
   if (items.length === 0) return null;
-  const itemClass = "block px-3 py-2 max-md:py-3 pointer-coarse:py-3 text-sm text-neutral-700 hover:bg-neutral-50 -outline-offset-2";
+  const itemClass = "block px-3 py-2 max-md:py-3 pointer-coarse:py-3 text-sm text-neutral-700 hover:bg-neutral-50 active:bg-neutral-100 -outline-offset-2";
   return (
     <div ref={ref} className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="btn-secondary gap-1 px-3">

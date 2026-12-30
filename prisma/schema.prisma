@@ -112,7 +112,10 @@ model Asset {
   readings    MeterReading[]
   downtimes   Downtime[]
   requests    Request[]
-  attachments Attachment[]
+  attachments Attachment[] @relation("AssetFiles")
+  /// Its main photo: one of its files.
+  photoId     String?      @unique
+  photo       Attachment?  @relation("AssetPhoto", fields: [photoId], references: [id], onDelete: SetNull)
 
   @@index([status])
   @@index([locationId])
@@ -379,7 +382,8 @@ model Attachment {
   workOrderId  String?
   workOrder    WorkOrder?      @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
   assetId      String?
-  asset        Asset?          @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  asset        Asset?          @relation("AssetFiles", fields: [assetId], references: [id], onDelete: Cascade)
+  photoOf      Asset?          @relation("AssetPhoto")
   fileName     String
   mimeType     String
   size         Int
@@ -387,7 +391,8 @@ model Attachment {
   uploadedBy   User?           @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
   createdAt    DateTime        @default(now())
   /// The file itself, in pieces of PIECE_BYTES (lib/files.ts). While they're still
-  /// arriving it has no work order or asset, so it shows up nowhere.
+  /// arriving it has no work order or asset, so it shows up nowhere. A main photo
+  /// also has a small copy, as part -1 (lib/thumbnail.ts).
   data         AttachmentData[]
 
   @@index([workOrderId])

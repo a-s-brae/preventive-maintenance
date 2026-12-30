@@ -1,6 +1,6 @@
 import { currentUser } from "@/auth";
 import { db } from "@/lib/db";
-import { PIECE_BYTES, pieceLength, WORD_TYPE } from "@/lib/files";
+import { PIECE_BYTES, pieceLength, SMALL_PART, WORD_TYPE } from "@/lib/files";
 import { can } from "@/lib/permissions";
 
 /** Serve an attachment to signed-in staff. */
@@ -13,7 +13,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const a = await db.attachment.findUnique({ where: { id } });
   // No work order or asset: still being uploaded.
   if (!a || (!a.workOrderId && !a.assetId)) return new Response("Not found", { status: 404 });
-  const download = a.mimeType === WORD_TYPE || new URL(req.url).searchParams.has("download");
+  const query = new URL(req.url).searchParams;
+  // A main photo's small copy, for lists.
+  const small = query.has("small") ? await db.attachmentData.findUnique({ where: { attachmentId_part: { attachmentId: id, part: SMALL_PART } } }) : null;
+  const download = a.mimeType === WORD_TYPE || query.has("download");
   // Sent a piece at a time: Vercel refuses whole responses over 4.5 MB.
   let part = 0;
   const body = new ReadableStream<Uint8Array>({
@@ -25,10 +28,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       part = piece.bytes.length > PIECE_BYTES ? Infinity : part + 1;
     },
   });
-  return new Response(body, {
+  return new Response(small ? new Uint8Array(small.bytes) : body, {
     headers: {
-      "Content-Type": a.mimeType,
-      "Content-Length": String(a.size),
+      "Content-Type": small ? "image/jpeg" : a.mimeType,
+      "Content-Length": String(small ? small.bytes.length : a.size),
       "Content-Disposition": `${download ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(a.fileName)}`,
       // Kept a few minutes only, so a deleted file or a deactivated person's
       // access stops working soon after.

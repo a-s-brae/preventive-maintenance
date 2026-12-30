@@ -122,7 +122,9 @@ export function SubmitButton({
   return (
     <button type="submit" disabled={pending} title={title} className={className}>
       {pending ? (
-        pendingText
+        <>
+          <Icon name="spinner" className="inline size-4 animate-spin" /> {pendingText}
+        </>
       ) : saved ? (
         <>
           Saved <Icon name="check" className="size-4" />

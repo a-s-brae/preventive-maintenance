@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { ALLOWED_TYPES, fileType, MAX_BYTES, PIECE_BYTES } from "@/lib/files";
 import { FormError } from "./form";
+import { Icon } from "./icons";
 
 /** Longest side, in pixels, that photos are shrunk to before uploading. */
 const MAX_SIDE = 1600;
@@ -29,11 +30,11 @@ type Target = { workOrderId: string } | { assetId: string };
 /** The connection went, perhaps after the file arrived. */
 export const LOST = "We lost the connection, so it may not have been added. Reload this page to check before adding it again.";
 
-/** Upload one file, in pieces. Returns what went wrong (without the file's name), or null. */
-export async function uploadFile(original: File, target: Target): Promise<string | null> {
+/** Upload one file, in pieces. Returns its id, or what went wrong (without the file's name). */
+export async function uploadFile(original: File, target: Target): Promise<{ id: string; problem?: undefined } | { id?: undefined; problem: string }> {
   try {
     const file = await shrinkImage(original);
-    if (file.size > MAX_BYTES) return `Too big (${MAX_BYTES / 1024 / 1024} MB max)`;
+    if (file.size > MAX_BYTES) return { problem: `Too big (${MAX_BYTES / 1024 / 1024} MB max)` };
     let id = "";
     for (let part = 0; part === 0 || part * PIECE_BYTES < file.size; part++) {
       const body = new FormData();
@@ -45,12 +46,12 @@ export async function uploadFile(original: File, target: Target): Promise<string
       for (const [k, v] of Object.entries(target)) body.set(k, v);
       const res = await fetch("/api/files", { method: "POST", body });
       const reply = await res.json().catch(() => null);
-      if (!res.ok) return reply?.error ?? "Something went wrong. Try again.";
+      if (!res.ok) return { problem: reply?.error ?? "Something went wrong. Try again." };
       id = reply.id;
     }
-    return null;
+    return { id };
   } catch {
-    return LOST;
+    return { problem: LOST };
   }
 }
 
@@ -66,7 +67,7 @@ export function UploadButton({ target }: { target: Target }) {
     let lost = false;
     for (const [i, original] of list.entries()) {
       setStatus(list.length > 1 ? `Uploading ${i + 1} of ${list.length}…` : "Uploading…");
-      const problem = await uploadFile(original, target);
+      const { problem } = await uploadFile(original, target);
       if (problem) setFailed((all) => [...all, { name: original.name, problem }]);
       if (problem === LOST) lost = true;
     }
@@ -82,6 +83,7 @@ export function UploadButton({ target }: { target: Target }) {
         {status}
       </span>
       <label className={`btn-secondary cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-500 ${status ? "pointer-events-none opacity-60" : ""}`}>
+        {status && <Icon name="spinner" className="size-4 animate-spin" />}
         {status ?? "+ Add photo or document"}
         <input
           ref={input}

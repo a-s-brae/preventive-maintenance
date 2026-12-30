@@ -17,6 +17,8 @@ import { minutesBetween, runningKey } from "@/lib/labor";
 import { adjustStock, StockError } from "@/lib/parts";
 import { applyMeterReading, correctLastReading, MeterError } from "@/lib/meter";
 import { can } from "@/lib/permissions";
+import { isImage, SMALL_PART } from "@/lib/files";
+import { thumbnail } from "@/lib/thumbnail";
 import {
   approveSchema,
   assetSchema,
@@ -879,6 +881,23 @@ export async function deleteAttachment(attachmentId: string) {
   const a = await db.attachment.findUniqueOrThrow({ where: { id: attachmentId } });
   if (a.uploadedById !== user.id && !can(user.role, "manage")) return;
   await db.attachment.delete({ where: { id: attachmentId } });
+  revalidatePath("/", "layout");
+}
+
+/** Make one of a machine's photos its main one, shown beside its name. */
+export async function setAssetPhoto(assetId: string, attachmentId: string) {
+  await requirePermission("work");
+  const photo = await db.attachment.findFirst({
+    where: { id: attachmentId, assetId },
+    select: { mimeType: true, data: { where: { part: { gte: 0 } }, orderBy: { part: "asc" } } },
+  });
+  if (!photo || !isImage(photo.mimeType)) throw new Error("Not a photo of this equipment");
+  const bytes = await thumbnail(Buffer.concat(photo.data.map((d) => d.bytes)));
+  const key = { attachmentId, part: SMALL_PART };
+  await db.$transaction([
+    db.attachmentData.upsert({ where: { attachmentId_part: key }, create: { ...key, bytes }, update: { bytes } }),
+    db.asset.update({ where: { id: assetId }, data: { photoId: attachmentId } }),
+  ]);
   revalidatePath("/", "layout");
 }
 

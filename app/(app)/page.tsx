@@ -128,15 +128,17 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {!guideBelow && guide}
 
       <div className="mb-6 grid grid-cols-2 gap-4 @3xl:grid-cols-4 @3xl:gap-6" data-tour="tiles">
-        <StatTile label="Overdue" value={overdue} alert={overdue > 0} href="/work-orders?due=overdue" />
-        <StatTile label="Due this week" value={open.filter((wo) => wo.due.status === "DUE_SOON").length} href="/work-orders?due=soon" />
+        <StatTile i={0} label="Overdue" value={overdue} alert={overdue > 0} href="/work-orders?due=overdue" />
+        <StatTile i={1} label="Due this week" value={open.filter((wo) => wo.due.status === "DUE_SOON").length} href="/work-orders?due=soon" />
         <StatTile
+          i={2}
           label="Assigned to me"
           value={mine.length}
           detail={mineOverdue ? <span className="font-medium text-red-700">{mineOverdue} overdue</span> : undefined}
           href="/work-orders?view=mine"
         />
         <StatTile
+          i={3}
           label="Done in 30 days"
           value={completed30}
           detail={<Delta now={completed30} before={completedBefore} period="vs the 30 days before" />}
@@ -165,7 +167,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
       ) : (
         <div className="space-y-6">
-          <div className={`grid gap-6 ${side ? "@6xl:grid-cols-3" : ""}`}>
+          <div className={`rise grid gap-6 ${side ? "@6xl:grid-cols-3" : ""}`} style={{ "--i": 4 } as React.CSSProperties}>
             <div className="space-y-6 @6xl:col-span-2">
               {/* A technician's own work comes first; everyone else opens theirs from the tile. */}
               {user.role === "TECH" && mine.length > 0 && (
@@ -252,7 +254,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           {/* Technicians know the way after a day or two: the work comes first. */}
           {guideBelow && guide}
 
-          <div className="grid gap-6 @4xl:grid-cols-3">
+          <div className="rise grid gap-6 @4xl:grid-cols-3" style={{ "--i": 5 } as React.CSSProperties}>
             <div className="@4xl:col-span-2">
               <TrendCard
                 title="Work orders"

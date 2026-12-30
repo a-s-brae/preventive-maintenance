@@ -233,6 +233,7 @@ export function StatTile({
   href,
   alert = false,
   help,
+  i,
 }: {
   label: string;
   value: React.ReactNode;
@@ -241,6 +242,8 @@ export function StatTile({
   /** A number that needs action (e.g. overdue work): red, with a dot. */
   alert?: boolean;
   help?: string;
+  /** Its place in a row of tiles that settle in one after another (the dashboard). */
+  i?: number;
 }) {
   const body = (
     <>
@@ -254,13 +257,14 @@ export function StatTile({
       </div>
     </>
   );
-  const cls = "card block p-5 sm:px-6";
+  const cls = `card block p-5 sm:px-6 ${i == null ? "" : "rise"}`;
+  const style = i == null ? undefined : ({ "--i": i } as React.CSSProperties);
   return href ? (
-    <Link href={href} title={help} className={cls}>
+    <Link href={href} title={help} className={cls} style={style}>
       {body}
     </Link>
   ) : (
-    <div title={help} className={cls}>
+    <div title={help} className={cls} style={style}>
       {body}
     </div>
   );

@@ -49,6 +49,9 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
     ? [...assets].sort((a, b) => a.name.localeCompare(b.name)).map((a) => ({ ...a, depth: 0 }))
     : flattenTree(assets);
 
+  // Room for photos once the first one is in.
+  const photos = rows.some((a) => a.photoId);
+
   const qs = (change: Record<string, string | undefined>) => {
     const p = new URLSearchParams(Object.entries({ q, all, location, down, ...change }).filter((e): e is [string, string] => !!e[1]));
     return `/assets${p.size ? `?${p}` : ""}`;
@@ -109,7 +112,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
                 <tr>
                   <th>Equipment</th>
                   <th>Maintenance</th>
-                  <th>Open work</th>
+                  <th className="max-sm:hidden">Open work</th>
                 </tr>
               </thead>
               <tbody>
@@ -120,7 +123,17 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
                       <td>
                         <div className="flex items-start" style={{ paddingLeft: `${a.depth * 1.25}rem` }}>
                           {a.depth > 0 && <Icon name="branch" className="mt-0.5 mr-1.5 size-4 text-neutral-400" />}
-                          <div>
+                          {photos && (
+                            <span className="mr-3 flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-neutral-900/5 text-neutral-400">
+                              {a.photoId ? (
+                                // eslint-disable-next-line @next/next/no-img-element -- served by our own auth-checked route
+                                <img src={`/files/${a.photoId}?small`} alt="" loading="lazy" className="size-full object-cover" />
+                              ) : (
+                                <Icon name="cube" className="size-5" />
+                              )}
+                            </span>
+                          )}
+                          <div className="min-w-0">
                             <Link href={`/assets/${a.id}`} className="link">
                               {a.name}
                             </Link>
@@ -132,6 +145,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
                             {(a.location || a.assetTag) && (
                               <div className="mt-0.5 text-xs text-neutral-500">{[a.location?.name, a.assetTag].filter(Boolean).join(" · ")}</div>
                             )}
+                            {a.status !== "RETIRED" && a._count.workOrders > 0 && <div className="mt-0.5 text-xs text-neutral-500 sm:hidden">{a._count.workOrders} open work {a._count.workOrders === 1 ? "order" : "orders"}</div>}
                           </div>
                         </div>
                       </td>
@@ -142,7 +156,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
                           <StatusBadge status={worst?.status ?? "NO_SCHEDULE"} />
                         )}
                       </td>
-                      <td className="tabular-nums">{(a.status !== "RETIRED" && a._count.workOrders) || ""}</td>
+                      <td className="tabular-nums max-sm:hidden">{(a.status !== "RETIRED" && a._count.workOrders) || ""}</td>
                     </tr>
                   );
                 })}

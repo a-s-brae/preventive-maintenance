@@ -101,10 +101,15 @@ export function AppShell({
     if (!welcomed && pathname === "/") setWelcomeOpen(true);
   }, [welcomed, pathname]);
   useEffect(() => {
-    if (pathname === "/" && params.get("tour") === "1") {
+    if (pathname !== "/" || params.get("tour") !== "1") return;
+    // Once the dashboard has replaced its loading outline: the tour skips what it can't find.
+    const timer = setInterval(() => {
+      if (!pageTitle(false)) return;
+      clearInterval(timer);
       setTouring(true);
       router.replace("/", { scroll: false });
-    }
+    }, 100);
+    return () => clearInterval(timer);
   }, [pathname, params, router]);
   const done = () => {
     if (welcomed) return;
@@ -127,7 +132,7 @@ export function AppShell({
     let tries = 0;
     const timer = setInterval(() => {
       const title = pageTitle(false);
-      if (!title && ++tries < 20) return;
+      if (!title && ++tries < 300) return;
       clearInterval(timer);
       if (!title) return;
       setRecent((list) => {

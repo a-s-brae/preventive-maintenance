@@ -15,11 +15,11 @@ export async function GET(req: Request) {
   if (!can(user.role, "view")) return new Response("Not allowed", { status: 403 });
   const rows = await findPmSchedules(parsePmFilters(Object.fromEntries(new URL(req.url).searchParams)));
   const csv = toCsv(
-    ["PM", "Asset", "Asset tag", "Location", "Interval", "Status", "Next due date", "Next due meter", "Last done", "Open work order", "Priority", "Assigned to", "Checklist items", "Active"],
+    ["Asset", "Asset tag", "PM", "Location", "Interval", "Status", "Next due date", "Next due meter", "Last done", "Open work order", "Priority", "Assigned to", "Checklist items", "Active"],
     rows.map(({ task, due, openWorkOrder }) => [
-      task.title,
       task.asset.name,
       task.asset.assetTag,
+      task.title,
       task.asset.location?.name,
       describeInterval(task, task.asset.meterUnit),
       due && !isPaused({ task }) ? STATUS[due.status] : "Paused",

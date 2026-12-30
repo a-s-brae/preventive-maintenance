@@ -29,9 +29,9 @@ export default async function PmSchedulesPage({ searchParams }: { searchParams: 
       {label}
     </Link>
   );
-  const name = (task: Row["task"]) =>
+  const schedule = (task: Row["task"]) =>
     canManage ? (
-      <Link href={`/tasks/${task.id}/edit`} className="link">
+      <Link href={`/tasks/${task.id}/edit`} className="text-ink hover:text-accent-700 hover:underline">
         {task.title}
       </Link>
     ) : (
@@ -95,13 +95,13 @@ export default async function PmSchedulesPage({ searchParams }: { searchParams: 
               {rows.map((r) => (
                 <li key={r.task.id} className="py-3">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 text-base font-medium">{name(r.task)}</div>
-                    <div className="max-w-[45%] shrink-0 text-right">{due(r)}</div>
-                  </div>
-                  <div className="text-neutral-600">
-                    <Link href={`/assets/${r.task.asset.id}`} className="inline-flex min-h-11 items-center">
+                    <Link href={`/assets/${r.task.asset.id}`} className="link -mt-3 min-w-0 pt-3 pb-2 text-base">
                       {r.task.asset.name}
                     </Link>
+                    <div className="max-w-[45%] shrink-0 text-right">{due(r)}</div>
+                  </div>
+                  <div className="text-neutral-600 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center">
+                    {schedule(r.task)}
                     {r.task.defaultAssignee && ` · ${userLabel(r.task.defaultAssignee)}`}
                   </div>
                   <div className="flex items-center justify-between gap-3 text-neutral-500 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_button]:min-h-11">
@@ -115,6 +115,7 @@ export default async function PmSchedulesPage({ searchParams }: { searchParams: 
               <table className="table">
                 <thead>
                   <tr>
+                    <th>Equipment</th>
                     <th>Schedule</th>
                     <th>Repeats</th>
                     <th>Next due</th>
@@ -125,13 +126,13 @@ export default async function PmSchedulesPage({ searchParams }: { searchParams: 
                   {rows.map((r) => (
                     <tr key={r.task.id} className={isPaused(r) ? "opacity-50" : ""}>
                       <td>
-                        {name(r.task)}
-                        <div className="mt-0.5 text-xs text-neutral-500">
-                          <Link href={`/assets/${r.task.asset.id}`} className="hover:text-ink hover:underline">
-                            {r.task.asset.name}
-                          </Link>
-                          {r.task.defaultAssignee && ` · ${userLabel(r.task.defaultAssignee)}`}
-                        </div>
+                        <Link href={`/assets/${r.task.asset.id}`} className="link">
+                          {r.task.asset.name}
+                        </Link>
+                      </td>
+                      <td>
+                        {schedule(r.task)}
+                        {r.task.defaultAssignee && <div className="mt-0.5 text-xs text-neutral-500">{userLabel(r.task.defaultAssignee)}</div>}
                       </td>
                       <td className="text-neutral-600">{repeats(r)}</td>
                       <td>{due(r)}</td>

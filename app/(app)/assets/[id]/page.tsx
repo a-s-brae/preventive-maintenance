@@ -76,6 +76,12 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
               ) : (
                 "No location"
               )}
+              {asset.assetTag && (
+                <>
+                  {" · "}
+                  <span className="whitespace-nowrap">Tag {asset.assetTag}</span>
+                </>
+              )}
               {asset.parent && (
                 <>
                   {" · part of "}
@@ -177,10 +183,9 @@ type AssetWithRelations = Prisma.AssetGetPayload<{ include: { parent: true; chil
 
 async function Overview({ asset, canWork }: { asset: AssetWithRelations; canWork: boolean }) {
   const open = await getOpenWorkOrders({ assetId: asset.id }, true);
-  // Where it is and whether it's running are at the top of the page. Rows with nothing to say are left out.
+  // Where it is, its tag and whether it's running are at the top of the page. Rows with nothing to say are left out.
   const details = (
     [
-      ["Tag", asset.assetTag],
       ["Category", asset.category],
       ["Manufacturer", asset.manufacturer],
       ["Model", asset.model],

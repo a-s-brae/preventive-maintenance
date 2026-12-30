@@ -111,6 +111,8 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
               <thead>
                 <tr>
                   <th>Equipment</th>
+                  <th className="max-lg:hidden">Location</th>
+                  <th className="max-lg:hidden">Tag</th>
                   <th>Maintenance</th>
                   <th className="max-sm:hidden">Open work</th>
                 </tr>
@@ -143,12 +145,14 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
                               </span>
                             )}
                             {(a.location || a.assetTag) && (
-                              <div className="mt-0.5 text-xs text-neutral-500">{[a.location?.name, a.assetTag].filter(Boolean).join(" · ")}</div>
+                              <div className="mt-0.5 text-xs text-neutral-500 lg:hidden">{[a.location?.name, a.assetTag].filter(Boolean).join(" · ")}</div>
                             )}
                             {a.status !== "RETIRED" && a._count.workOrders > 0 && <div className="mt-0.5 text-xs text-neutral-500 sm:hidden">{a._count.workOrders} open work {a._count.workOrders === 1 ? "order" : "orders"}</div>}
                           </div>
                         </div>
                       </td>
+                      <td className="text-neutral-600 max-lg:hidden">{a.location?.name}</td>
+                      <td className="whitespace-nowrap text-neutral-600 max-lg:hidden">{a.assetTag}</td>
                       <td>
                         {a.status !== "ACTIVE" ? (
                           <span className="text-xs text-neutral-500">{ASSET_STATUS_LABEL[a.status]}</span>

@@ -2,6 +2,7 @@
 // Used by the "Load sample equipment" button and by `npm run db:seed`.
 import type { Prisma } from "@prisma/client";
 import { parseChecklist, type ChecklistItem } from "@/lib/checklist";
+import { takeTag } from "@/lib/tags";
 
 const DAY = 86_400_000;
 /** A date n days from today (negative = past), at 12:00 UTC like date inputs. */
@@ -34,7 +35,7 @@ export async function loadSampleData(tx: Prisma.TransactionClient): Promise<bool
   const compressor = await tx.asset.create({
     data: {
       name: "Air Compressor #1",
-      assetTag: "AC-001",
+      assetTag: await takeTag(tx),
       category: "Compressed air",
       locationId: compressorRoom.id,
       meterUnit: "hours",
@@ -73,7 +74,7 @@ export async function loadSampleData(tx: Prisma.TransactionClient): Promise<bool
   await tx.asset.create({
     data: {
       name: "Refrigerated Air Dryer",
-      assetTag: "AD-001",
+      assetTag: await takeTag(tx),
       category: "Compressed air",
       locationId: compressorRoom.id,
       parentId: compressor.id,
@@ -108,7 +109,7 @@ export async function loadSampleData(tx: Prisma.TransactionClient): Promise<bool
   await tx.asset.create({
     data: {
       name: "Forklift — Toyota 8FGU25",
-      assetTag: "FL-002",
+      assetTag: await takeTag(tx),
       category: "Material handling",
       locationId: warehouse.id,
       meterUnit: "hours",
@@ -141,7 +142,7 @@ export async function loadSampleData(tx: Prisma.TransactionClient): Promise<bool
   await tx.asset.create({
     data: {
       name: "Rooftop HVAC Unit — Office",
-      assetTag: "HVAC-01",
+      assetTag: await takeTag(tx),
       category: "HVAC",
       locationId: office.id,
       tasks: {
@@ -161,6 +162,7 @@ export async function loadSampleData(tx: Prisma.TransactionClient): Promise<bool
   await tx.asset.create({
     data: {
       name: "Fire Extinguishers — Plant",
+      assetTag: await takeTag(tx),
       category: "Safety",
       locationId: plantFloor.id,
       tasks: {
@@ -191,7 +193,7 @@ export async function loadSampleData(tx: Prisma.TransactionClient): Promise<bool
     await tx.part.update({ where: { id: part.id }, data: { quantity } });
   }
 
-  const dryer = await tx.asset.findFirstOrThrow({ where: { assetTag: "AD-001" } });
+  const dryer = await tx.asset.findFirstOrThrow({ where: { name: "Refrigerated Air Dryer" } });
   await tx.request.create({
     data: {
       title: "Hissing air leak at the dryer inlet",

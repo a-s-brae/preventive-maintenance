@@ -6,10 +6,10 @@ export async function GET() {
   return csvResponse(
     "asset-import-template.csv",
     toCsv(
-      ["Name", "Asset tag", "Category", "Location", "Parent asset", "Manufacturer", "Model", "Serial number", "Status", "Meter", "Meter unit", "Notes"],
+      ["Name", "Category", "Location", "Parent asset", "Manufacturer", "Model", "Serial number", "Status", "Meter", "Meter unit", "Notes"],
       [
-        ["Injection press 7", "PR-007", "Molding", "Main plant › Molding › Line 3", "", "Engel", "victory 120", "SN-12345", "active", "18250", "hours", ""],
-        ["Press 7 mold chiller", "CH-007", "Utilities", "Main plant › Molding › Line 3", "PR-007", "Thermal Care", "", "", "active", "", "", ""],
+        ["Injection press 7", "Molding", "Main plant › Molding › Line 3", "", "Engel", "victory 120", "SN-12345", "active", "18250", "hours", ""],
+        ["Press 7 mold chiller", "Utilities", "Main plant › Molding › Line 3", "Injection press 7", "Thermal Care", "", "", "active", "", "", ""],
       ],
     ),
   );

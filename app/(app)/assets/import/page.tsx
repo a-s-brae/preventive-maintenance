@@ -21,7 +21,7 @@ export default async function ImportAssetsPage() {
               that file in Excel.
             </li>
             <li>
-              One row per machine. Only <strong>Name</strong> is required. Other columns: Asset tag, Category, Location, Parent asset, Manufacturer,
+              One row per machine. Only <strong>Name</strong> is required. Other columns: Category, Location, Parent asset, Manufacturer,
               Model, Serial number, Status, Meter, Meter unit, Notes.
             </li>
             <li>
@@ -29,7 +29,8 @@ export default async function ImportAssetsPage() {
               created.
             </li>
             <li>
-              A row with the same <strong>asset tag</strong> (or name, if it has no tag) as existing equipment updates it. The rest are added.
+              A row with the <strong>name</strong> of existing equipment updates it. If the file has an <strong>Asset tag</strong> column, the
+              tag decides instead (an old one works too). The rest are added, and the app gives them their tags.
               <strong> Parent asset</strong> is the tag or name of the machine it belongs to, in the system or in the same file.
             </li>
             <li>Save as CSV, pick it here and check the preview. Nothing changes until you click Import.</li>

@@ -2,6 +2,7 @@
 // file has the rows that are on screen.
 import type { Prisma } from "@prisma/client";
 import { getLocationTree, getPmSchedules } from "@/lib/queries";
+import { tagLike } from "@/lib/tags";
 import { descendantIds } from "@/lib/tree";
 
 const SHOW = ["overdue", "soon", "paused"] as const;
@@ -34,7 +35,7 @@ export async function findPmSchedules(f: PmFilters) {
     ...(f.q && {
       OR: [
         { title: has },
-        { asset: { OR: [{ name: has }, { assetTag: has }, { category: has }, { location: { name: has } }] } },
+        { asset: { OR: [{ name: has }, ...tagLike(f.q), { category: has }, { location: { name: has } }] } },
         { defaultAssignee: { OR: [{ name: has }, { email: has }] } },
       ],
     }),

@@ -9,6 +9,7 @@ import { parseChecklist, type ChecklistItem } from "@/lib/checklist";
 import { contactSchema, firstError, taskSchema, toDateInput } from "@/lib/forms";
 import type { IntervalUnit } from "@/lib/schedule";
 import { flattenTree, wouldCycle } from "@/lib/tree";
+import { tagFinder, tagKey, tagNumber } from "@/lib/tags";
 
 export const MAX_IMPORT_ROWS = 2000;
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
@@ -161,7 +162,8 @@ const ASSET_READ_ONLY = ["Down", "Meter updated", "Active PM schedules", "Open w
 
 export interface AssetImport {
   name: string;
-  assetTag?: string | null;
+  /** The tag as written, to find the machine or its parent. A new machine keeps it as its old tag. */
+  tag?: string;
   category?: string | null;
   /** Location path, e.g. ["Main plant", "Compressor room"]; [] = none. */
   locationPath?: string[];
@@ -182,6 +184,7 @@ interface ExistingAsset {
   id: string;
   name: string;
   assetTag: string | null;
+  oldTag?: string | null;
   parentId: string | null;
   currentMeter: number | null;
   status?: string;
@@ -199,10 +202,11 @@ export function planAssetImport(table: string[][], existing: ExistingAsset[]): P
   const out = plan as Plan<AssetImport>;
   if (out.errors.length) return out;
 
-  const byTag = new Map(existing.filter((a) => a.assetTag).map((a) => [a.assetTag!.toLowerCase(), a]));
+  const byTag = tagFinder(existing);
   const byName = new Map<string, ExistingAsset[]>();
   for (const a of existing) byName.set(a.name.toLowerCase(), [...(byName.get(a.name.toLowerCase()) ?? []), a]);
   const seenTags = new Map<string, number>();
+  const seenIds = new Map<string, number>();
 
   body.forEach((cells, i) => {
     const line = i + 2;
@@ -213,9 +217,9 @@ export function planAssetImport(table: string[][], existing: ExistingAsset[]): P
     if (!name) return out.rows.push({ line, name: tag || "(no name)", action: "skip", messages: ["Name is empty"] });
     if (name.length > 200) messages.push("Name is longer than 200 characters");
     if (tag) {
-      const first = seenTags.get(tag.toLowerCase());
+      const first = seenTags.get(tagKey(tag));
       if (first) messages.push(`Asset tag ${tag} is also on line ${first}`);
-      else seenTags.set(tag.toLowerCase(), line);
+      else seenTags.set(tagKey(tag), line);
     }
 
     const opt = (f: keyof typeof ASSET_COLUMNS) => {
@@ -223,7 +227,7 @@ export function planAssetImport(table: string[][], existing: ExistingAsset[]): P
       return v === undefined ? undefined : v || null;
     };
     const data: AssetImport = { name: name.slice(0, 200) };
-    if (tag !== undefined) data.assetTag = tag || null;
+    if (tag) data.tag = tag;
     for (const f of ["category", "manufacturer", "model", "serialNumber", "meterUnit", "notes"] as const) {
       const v = opt(f);
       if (v !== undefined) data[f] = v;
@@ -240,10 +244,13 @@ export function planAssetImport(table: string[][], existing: ExistingAsset[]): P
     }
     const meter = readNumber(get("meter"), "Meter", messages);
 
-    // Match: by tag, else by name (when the name is unique).
+    // Match: by tag (the one it has, or had), else by name (when the name is unique).
     let match: ExistingAsset | undefined;
-    if (tag) match = byTag.get(tag.toLowerCase());
-    else {
+    if (tag) {
+      match = byTag(tag);
+      if (!match && tagNumber(tag)) messages.push(`No machine has tag ${tag}. For a new machine, leave the tag empty: the app gives it one`);
+      else if (!match) messages.push(`Note: gets a tag from the app. ${tag} is kept as its old tag`);
+    } else {
       const named = byName.get(name.toLowerCase()) ?? [];
       // Equipment in service comes before something removed with the same name.
       const live = named.filter((a) => a.status !== "RETIRED");
@@ -251,8 +258,13 @@ export function planAssetImport(table: string[][], existing: ExistingAsset[]): P
       if (same.length === 1) match = same[0];
       else if (same.length > 1) messages.push(`${same.length} machines are called "${name}" — add an Asset tag column to say which one`);
     }
+    if (match) {
+      const first = seenIds.get(match.id);
+      if (first && messages.every((m) => m.startsWith("Note:"))) messages.push(`${match.name} is also on line ${first}`);
+      else if (!first) seenIds.set(match.id, line);
+    }
     if (match?.status === "RETIRED" && data.status !== "RETIRED") {
-      messages.push(`${match.name} was removed. Put it back in service first, or if this is a new one, give it its own asset tag`);
+      messages.push(`${match.name} was removed. Put it back in service first, or if this is a new one, add it by hand`);
     }
     if (meter != null) {
       if (match?.currentMeter != null && meter < match.currentMeter) messages.push(`Meter ${meter} is below the current reading (${match.currentMeter})`);
@@ -270,11 +282,11 @@ export function planAssetImport(table: string[][], existing: ExistingAsset[]): P
   const findParent = (ref: string): string | null | "ambiguous" => {
     const l = ref.toLowerCase();
     // As above: equipment in service comes before something removed with the same name.
-    const found = out.rows.filter((r) => r.data && (r.data.assetTag?.toLowerCase() === l || r.data.name.toLowerCase() === l));
+    const found = out.rows.filter((r) => r.data && (tagKey(r.data.tag ?? "") === tagKey(ref) || r.data.name.toLowerCase() === l));
     const kept = found.filter((r) => r.data!.status !== "RETIRED");
     const inFile = kept.length ? kept : found;
     if (inFile.length === 1) return keyFor(inFile[0]);
-    const tagged = byTag.get(l);
+    const tagged = byTag(ref);
     if (tagged) return tagged.id;
     const all = byName.get(l) ?? [];
     const live = all.filter((a) => a.status !== "RETIRED");
@@ -304,7 +316,11 @@ export function planAssetImport(table: string[][], existing: ExistingAsset[]): P
     finalAssets.get(keyFor(r))!.parentId = p;
     r.data.parentKey = p;
   }
-  for (const r of out.rows) if (r.action === "skip") delete r.data;
+  for (const r of out.rows) {
+    if (r.action !== "skip") continue;
+    delete r.data;
+    r.messages = r.messages.filter((m) => !m.startsWith("Note:")); // only what's wrong
+  }
   return out;
 }
 
@@ -509,6 +525,7 @@ interface TaskAsset {
   id: string;
   name: string;
   assetTag: string | null;
+  oldTag?: string | null;
   meterUnit: string | null;
 }
 
@@ -557,6 +574,7 @@ export function planTaskImport(table: string[][], assets: TaskAsset[], existing:
   if (!out.errors.length && cols.asset === undefined && cols.assetTag === undefined) out.errors.push('No "Asset" column found. It says which machine each schedule is for (its name or asset tag).');
   if (out.errors.length) return out;
 
+  const byTag = tagFinder(assets);
   const seen = new Map<string, number>();
   body.forEach((cells, i) => {
     const line = i + 2;
@@ -573,8 +591,8 @@ export function planTaskImport(table: string[][], assets: TaskAsset[], existing:
 
     // The asset: by tag, else by name.
     const l = ref.toLowerCase();
-    const tagged = assets.filter((a) => a.assetTag?.toLowerCase() === l);
-    const found = tagged.length || tag ? tagged : assets.filter((a) => a.name.toLowerCase() === l);
+    const tagged = byTag(ref);
+    const found = tagged ? [tagged] : tag ? [] : assets.filter((a) => a.name.toLowerCase() === l);
     if (found.length !== 1) {
       messages.push(found.length ? `${found.length} machines are called "${ref}" — add an Asset tag column to say which one` : `Equipment "${ref}" not found — import it first`);
       return skip();

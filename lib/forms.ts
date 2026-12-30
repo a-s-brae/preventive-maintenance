@@ -79,7 +79,6 @@ export function firstError(err: z.ZodError, field?: string): { error: string; fi
 
 export const assetSchema = z.object({
   name: reqText,
-  assetTag: optText,
   category: optText,
   locationId: optText,
   parentId: optText,

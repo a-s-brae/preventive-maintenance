@@ -190,6 +190,7 @@ async function Overview({ asset, canWork }: { asset: AssetWithRelations; canWork
       ["Manufacturer", asset.manufacturer],
       ["Model", asset.model],
       ["Serial number", asset.serialNumber],
+      ["Old tag", asset.oldTag],
     ] as [string, string | null][]
   ).filter(([, v]) => v);
   return (

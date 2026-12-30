@@ -18,6 +18,7 @@ import { adjustStock, StockError } from "@/lib/parts";
 import { applyMeterReading, correctLastReading, MeterError } from "@/lib/meter";
 import { can } from "@/lib/permissions";
 import { isImage, SMALL_PART } from "@/lib/files";
+import { planCheck, tagPlan, takeTag } from "@/lib/tags";
 import { thumbnail } from "@/lib/thumbnail";
 import {
   approveSchema,
@@ -101,7 +102,6 @@ export async function saveAsset(assetId: string | null, _prev: FormState, fd: Fo
   if (!parsed.success) return firstError(parsed.error);
   const data = {
     ...parsed.data,
-    assetTag: parsed.data.assetTag ?? null,
     locationId: parsed.data.locationId ?? null,
     parentId: parsed.data.parentId ?? null,
   };
@@ -111,24 +111,37 @@ export async function saveAsset(assetId: string | null, _prev: FormState, fd: Fo
   }
 
   let id: string;
-  try {
-    if (assetId) {
-      // Removed equipment stays removed when its details are edited.
-      const { status } = await db.asset.findUniqueOrThrow({ where: { id: assetId }, select: { status: true } });
-      id = (await db.asset.update({ where: { id: assetId }, data: { ...data, ...(status === "RETIRED" && { status }) } })).id;
-    } else {
-      id = (await db.asset.create({ data })).id;
-    }
-  } catch (e) {
-    if (isUniqueViolation(e)) {
-      const holder = await db.asset.findFirst({ where: { assetTag: data.assetTag, status: "RETIRED" }, select: { name: true } });
-      const why = holder ? `is still on ${holder.name}, which was removed. Clear it there first (Equipment, Show removed)` : "is already in use";
-      return { error: `Asset tag "${data.assetTag}" ${why}`, field: "assetTag" };
-    }
-    throw e;
+  if (assetId) {
+    // Removed equipment stays removed when its details are edited.
+    const { status } = await db.asset.findUniqueOrThrow({ where: { id: assetId }, select: { status: true } });
+    id = (await db.asset.update({ where: { id: assetId }, data: { ...data, ...(status === "RETIRED" && { status }) } })).id;
+  } else {
+    id = (await db.$transaction(async (tx) => tx.asset.create({ data: { ...data, assetTag: await takeTag(tx) } }))).id;
   }
   revalidatePath("/", "layout");
   redirect(`/assets/${id}`);
+}
+
+/** Gives a tag to each machine on the list that was on screen. Its old tag is kept, and still finds it. */
+export async function giveTags(_prev: FormState, fd: FormData): Promise<FormState> {
+  await requirePermission("manage");
+  const done = await db.$transaction(
+    async (tx) => {
+      // Holds the counter first, so that nobody takes a number in between.
+      await tx.tagCounter.update({ where: { id: 1 }, data: { last: { increment: 0 } } });
+      const plan = await tagPlan(tx);
+      if (!plan.length || planCheck(plan) !== fd.get("check")) return false;
+      for (const a of plan) {
+        await tx.asset.update({ where: { id: a.id }, data: { assetTag: a.newTag, ...(a.assetTag && { oldTag: a.assetTag }) } });
+      }
+      await tx.tagCounter.update({ where: { id: 1 }, data: { last: { increment: plan.length } } });
+      return true;
+    },
+    { maxWait: 10_000, timeout: 60_000 },
+  );
+  revalidatePath("/", "layout");
+  if (!done) return { error: "The equipment changed since this list was made. Check the new list, then try again." };
+  redirect("/assets/tags");
 }
 
 export async function loadSampleAssets() {
@@ -1119,14 +1132,14 @@ async function planImport(kind: ImportKind, text: string) {
   const table = parseCsv(text);
   if (kind === "assets") {
     const [assets, locations] = await Promise.all([
-      db.asset.findMany({ select: { id: true, name: true, assetTag: true, parentId: true, currentMeter: true, status: true } }),
+      db.asset.findMany({ select: { id: true, name: true, assetTag: true, oldTag: true, parentId: true, currentMeter: true, status: true } }),
       db.location.findMany({ select: { id: true, name: true, parentId: true } }),
     ]);
     const plan = planAssetImport(table, assets);
     return { plan, newLocations: missingLocations(plan, locations).map((p) => p.join(" › ")), run: (userId: string) => runAssetImport(plan, userId) };
   }
   if (kind === "schedules") {
-    const [assets, tasks] = await Promise.all([db.asset.findMany({ where: { status: { not: "RETIRED" } }, select: { id: true, name: true, assetTag: true, meterUnit: true } }), db.pmTask.findMany()]);
+    const [assets, tasks] = await Promise.all([db.asset.findMany({ where: { status: { not: "RETIRED" } }, select: { id: true, name: true, assetTag: true, oldTag: true, meterUnit: true } }), db.pmTask.findMany()]);
     const plan = planTaskImport(table, assets, tasks);
     const run = async () => {
       const result = await runTaskImport(plan);
@@ -1180,7 +1193,7 @@ export async function runImport(kind: ImportKind, text: string): Promise<{ error
     revalidatePath("/", "layout");
     return result;
   } catch (e) {
-    if (isUniqueViolation(e)) return { error: "Another change to the same asset tags or part numbers happened at the same time. Check the file again, then import it." };
+    if (isUniqueViolation(e)) return { error: "Another change to the same equipment or part numbers happened at the same time. Check the file again, then import it." };
     throw e;
   }
 }

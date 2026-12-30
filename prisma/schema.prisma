@@ -80,7 +80,10 @@ model Location {
 model Asset {
   id             String      @id @default(cuid())
   name           String
+  /// AS-0001… given by the app (lib/tags.ts). Equipment from before may have none, or another kind.
   assetTag       String?     @unique
+  /// The tag it had before, or in the file it was imported from. Still finds it.
+  oldTag         String?     @unique
   category       String?
   locationId     String?
   location       Location?   @relation(fields: [locationId], references: [id], onDelete: SetNull)
@@ -120,6 +123,12 @@ model Asset {
   @@index([status])
   @@index([locationId])
   @@index([parentId])
+}
+
+/// One row (id 1): the last equipment tag number given out. It only goes up.
+model TagCounter {
+  id   Int @id
+  last Int
 }
 
 /// A period when an asset was down. Open (no endedAt) while it's still down.

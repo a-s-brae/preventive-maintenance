@@ -1,7 +1,8 @@
 // Attaching a folder of documents: each file goes to the machine its folder is named after.
 import { ALLOWED_TYPES, isImage, MAX_BYTES } from "@/lib/files";
+import { tagFinder } from "@/lib/tags";
 
-export type FolderAsset = { id: string; name: string; assetTag: string | null; files: string[] };
+export type FolderAsset = { id: string; name: string; assetTag: string | null; oldTag?: string | null; files: string[] };
 export type FolderFile = { path: string; type: string; size: number };
 export type FolderMatch = { path: string; fileName: string; folder: string; asset: FolderAsset | null; problem: string | null };
 
@@ -9,14 +10,15 @@ const key = (s: string) => s.normalize("NFC").trim().toLowerCase().replace(/\s+/
 
 /** Where each file would go, or why it wouldn't. Hidden and temporary files are left out. */
 export function matchFolder(files: FolderFile[], assets: FolderAsset[]): FolderMatch[] {
+  const byTag = tagFinder(assets);
   return files
     .map((f) => ({ ...f, parts: f.path.split("/") }))
     .filter((f) => !/^(\.|~\$)/.test(f.parts.at(-1)!))
     .map(({ path, type, size, parts }) => {
       const fileName = parts.at(-1)!;
       const folder = parts.at(-2) ?? "";
-      const tagged = assets.filter((a) => a.assetTag && key(a.assetTag) === key(folder));
-      const found = tagged.length ? tagged : assets.filter((a) => key(a.name) === key(folder));
+      const tagged = byTag(folder);
+      const found = tagged ? [tagged] : assets.filter((a) => key(a.name) === key(folder));
       const asset = found.length === 1 ? found[0] : null;
       // Big photos are saved as .jpg.
       const saved = [fileName, fileName.replace(/\.\w+$/, ".jpg")];

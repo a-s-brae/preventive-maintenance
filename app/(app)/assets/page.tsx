@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { can } from "@/lib/permissions";
 import { getLocationTree } from "@/lib/queries";
 import { compareDue, computeDue } from "@/lib/schedule";
+import { tagLike } from "@/lib/tags";
 import { descendantIds, flattenTree } from "@/lib/tree";
 import { ASSET_STATUS_LABEL } from "@/lib/work-orders";
 import { AutoSubmitSelect } from "@/components/auto-submit";
@@ -29,7 +30,8 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
     ...(down && { downtimes: { some: { endedAt: null } } }),
     ...(q && {
       OR: [
-        ...(["name", "assetTag", "category", "manufacturer", "model", "serialNumber"] as const).map((f) => ({ [f]: { contains: q, mode: "insensitive" as const } })),
+        ...(["name", "category", "manufacturer", "model", "serialNumber"] as const).map((f) => ({ [f]: { contains: q, mode: "insensitive" as const } })),
+        ...tagLike(q),
         { location: { name: { contains: q, mode: "insensitive" } } },
       ],
     }),
@@ -62,7 +64,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
       <PageHeader title="Equipment">
         <MoreMenu
           items={[
-            ...(can(me.role, "manage") ? [{ label: "Import from Excel (CSV)", href: "/assets/import" }, { label: "Attach documents from a folder", href: "/assets/documents" }] : []),
+            ...(can(me.role, "manage") ? [{ label: "Import from Excel (CSV)", href: "/assets/import" }, { label: "Attach documents from a folder", href: "/assets/documents" }, { label: "Give out tags", href: "/assets/tags" }] : []),
             { label: "Export to Excel (CSV)", href: "/assets/export", download: true },
             { label: "Print QR labels", href: `/print/labels${location ? `?location=${location}` : ""}`, newTab: true },
           ]}

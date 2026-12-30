@@ -6,6 +6,7 @@ import { adjustStock } from "@/lib/parts";
 import { nextFixedCycle } from "@/lib/schedule";
 import { flattenTree } from "@/lib/tree";
 import { removeAssets } from "@/lib/removal";
+import { takeTag } from "@/lib/tags";
 import { refreshOpenPmWorkOrder, setMeterBaseline } from "@/lib/work-orders";
 
 /** Bulk imports run longer than an everyday save. */
@@ -32,10 +33,9 @@ export async function runAssetImport(plan: Plan<AssetImport>, userId: string) {
     const now = new Date();
     for (const row of plan.rows) {
       if (!row.data || row.action === "skip") continue;
-      const { name, assetTag, category, locationPath, manufacturer, model, serialNumber, status, meter, meterUnit, notes } = row.data;
+      const { name, tag, category, locationPath, manufacturer, model, serialNumber, status, meter, meterUnit, notes } = row.data;
       const fields = {
         name,
-        ...(assetTag !== undefined && { assetTag }),
         ...(category !== undefined && { category }),
         ...(locationPath !== undefined && { locationId: locationPath.length ? locationIds.get(pathKey(locationPath))! : null }),
         ...(manufacturer !== undefined && { manufacturer }),
@@ -48,7 +48,7 @@ export async function runAssetImport(plan: Plan<AssetImport>, userId: string) {
       };
       // Equipment the file removes is removed properly, below. (It can't put any back: see planAssetImport.)
       const was = row.id && status === "RETIRED" ? (await tx.asset.findUniqueOrThrow({ where: { id: row.id }, select: { status: true } })).status : null;
-      const asset = row.id ? await tx.asset.update({ where: { id: row.id }, data: fields }) : await tx.asset.create({ data: fields });
+      const asset = row.id ? await tx.asset.update({ where: { id: row.id }, data: fields }) : await tx.asset.create({ data: { ...fields, assetTag: await takeTag(tx), oldTag: tag } });
       if (row.id) updated++;
       else created++;
       ids.set(row.id ?? `new:${row.line}`, asset.id);

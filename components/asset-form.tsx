@@ -30,8 +30,11 @@ export function AssetForm({
         <Field label="Name *">
           <input name="name" required defaultValue={v("name")} className="input" placeholder="Air Compressor #1" />
         </Field>
-        <Field label="Asset tag" hint="Unique ID, e.g. from a nameplate or barcode label">
-          <input name="assetTag" defaultValue={v("assetTag")} className="input" placeholder="AC-001" />
+        <Field
+          label="Asset tag"
+          hint={`The app gives each machine its own number. ${asset ? "Print" : "Then print"} its label (More → Print QR label) and stick it where it's easy to see.`}
+        >
+          <input value={v("assetTag") || (asset ? "None yet" : "Given when you save")} disabled className="input" />
         </Field>
         <Field label="Location">
           <select name="locationId" defaultValue={asset?.locationId ?? defaults?.locationId ?? ""} className="input">

@@ -3,7 +3,7 @@ import { appUrl } from "@/lib/app-url";
 import { requirePermission } from "@/auth";
 import { db } from "@/lib/db";
 import { getLocationTree } from "@/lib/queries";
-import { descendantIds, pathLabel } from "@/lib/tree";
+import { descendantIds } from "@/lib/tree";
 import { PrintButton } from "@/components/print-button";
 import { Logo } from "@/components/logo";
 import { ORG_NAME } from "../print-parts";
@@ -11,7 +11,7 @@ import { TabTitle } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
-/** QR labels for equipment, 2" × 4" (Avery 5163 / 8163 size), ten to a letter sheet.
+/** QR labels for equipment (not where it is: it may move), 2" × 4" (Avery 5163 / 8163 size), ten to a letter sheet.
  *  ?asset=<id> (repeatable) for chosen assets, ?location=<id> for everything in a
  *  location, nothing for all equipment in service. */
 export default async function LabelsPage({ searchParams }: { searchParams: Promise<{ asset?: string | string[]; location?: string }> }) {
@@ -19,13 +19,12 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
   await requirePermission("view");
   const params = await searchParams;
   const ids = [params.asset ?? []].flat();
-  const locations = await getLocationTree();
   const where = ids.length
     ? { id: { in: ids } }
     : params.location
-      ? { locationId: { in: [...descendantIds(locations, params.location)] }, status: { not: "RETIRED" as const } }
+      ? { locationId: { in: [...descendantIds(await getLocationTree(), params.location)] }, status: { not: "RETIRED" as const } }
       : { status: { not: "RETIRED" as const } };
-  const assets = await db.asset.findMany({ where, orderBy: [{ assetTag: "asc" }, { name: "asc" }], select: { id: true, name: true, assetTag: true, locationId: true } });
+  const assets = await db.asset.findMany({ where, orderBy: [{ assetTag: "asc" }, { name: "asc" }], select: { id: true, name: true, assetTag: true } });
 
   const base = await appUrl();
   const host = new URL(base).hostname;
@@ -34,7 +33,7 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
     assets.map(async (a) => {
       const url = `${base}/a/${a.id}`;
       const svg = await QRCode.toString(url, { type: "svg", margin: 0, errorCorrectionLevel: "M" });
-      return { ...a, url, svg, location: pathLabel(locations.find((l) => l.id === a.locationId)) };
+      return { ...a, svg };
     }),
   );
 
@@ -73,7 +72,6 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
                 </div>
                 <div className="mt-1 line-clamp-3 text-[13pt] leading-tight font-bold">{l.name}</div>
                 {l.assetTag && <div className="mt-1 font-mono text-[11pt]">{l.assetTag}</div>}
-                {l.location && <div className="mt-0.5 line-clamp-2 text-[8pt] text-neutral-600">{l.location}</div>}
                 <div className="mt-auto text-[7.5pt] leading-snug text-neutral-700">Scan to report a problem or see its maintenance history</div>
               </div>
             </div>

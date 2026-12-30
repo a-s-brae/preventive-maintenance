@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 
 export default async function AttachDocumentsPage() {
   await requirePermission("manage");
-  const assets = await db.asset.findMany({ where: { status: { not: "RETIRED" } }, select: { id: true, name: true, assetTag: true, attachments: { select: { fileName: true } } } });
+  const assets = await db.asset.findMany({ where: { status: { not: "RETIRED" } }, select: { id: true, name: true, assetTag: true, oldTag: true, attachments: { select: { fileName: true } } } });
   return (
     <>
       <PageHeader title="Attach documents" />

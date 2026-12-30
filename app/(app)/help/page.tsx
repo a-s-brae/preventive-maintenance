@@ -281,6 +281,10 @@ function staffSections(admin: boolean): Section[] {
               stays. <B>Show removed</B> on the Equipment page finds it again, and it can be put back.
             </>,
             <>
+              Every machine has its own <B>tag</B>, like AS-0014. The app gives it when you add the machine, and never uses a number twice. The tag
+              says which machine it is; the app says where it is and what it is, so a machine keeps its tag when it moves.
+            </>,
+            <>
               <B>QR labels</B> (Equipment → More → Print QR labels): staff scanning one go straight to the machine; anyone else gets the report form
               with it filled in.
             </>,

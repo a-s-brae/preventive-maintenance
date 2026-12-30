@@ -3,6 +3,7 @@ import { requirePermission } from "@/auth";
 import { db } from "@/lib/db";
 import { requestNumber } from "@/lib/downtime";
 import { formatQty, stockStatus } from "@/lib/parts";
+import { tagLike } from "@/lib/tags";
 import { TYPE_LABEL, woNumber } from "@/lib/work-orders";
 import { Card, PageHeader, RequestStatusBadge, StockBadge, WoStatusBadge } from "@/components/ui";
 
@@ -29,7 +30,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           select: { id: true, number: true, title: true, type: true, status: true, asset: { select: { name: true } } },
         }),
         db.asset.findMany({
-          where: { OR: [{ name: like }, { assetTag: like }, { serialNumber: like }, { manufacturer: like }, { model: like }, { category: like }] },
+          where: { OR: [{ name: like }, ...tagLike(q), { serialNumber: like }, { manufacturer: like }, { model: like }, { category: like }] },
           orderBy: { name: "asc" },
           take: TAKE,
           select: { id: true, name: true, assetTag: true, status: true, location: { select: { name: true } } },

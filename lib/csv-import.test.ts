@@ -62,7 +62,7 @@ it("plans an asset import", () => {
   expect(plan.ignored).toEqual(["Colour"]);
   const by = (line: number) => plan.rows.find((r) => r.line === line)!;
   expect(by(2)).toMatchObject({ action: "update", id: "a1", data: { meter: 12500, locationPath: ["Main plant", "Compressor room"], parent: "" } });
-  expect(by(3)).toMatchObject({ action: "create", data: { assetTag: "PR-007", locationPath: ["Main plant", "Molding", "Line 3"] } });
+  expect(by(3)).toMatchObject({ action: "create", data: { tag: "PR-007", locationPath: ["Main plant", "Molding", "Line 3"] } });
   expect(by(4)).toMatchObject({ action: "create", data: { parent: "PR-007" } });
   expect(by(5)).toMatchObject({ action: "update", id: "a2" });
   expect(by(6).action).toBe("skip");
@@ -218,4 +218,19 @@ it("doesn't touch or bring back removed equipment", () => {
   expect(row("Forklift 3,,removed", both).action).toBe("skip"); // which one?
   const child = planAssetImport(parseCsv("Name,Parent asset\nMast,Forklift 3"), both).rows[0];
   expect(child).toMatchObject({ action: "create", data: { parentKey: "live" } });
+});
+
+it("leaves the tags to the app", () => {
+  const mill = { id: "a5", name: "Mill", assetTag: "AS-0007", oldTag: "MD-HO-1", parentId: null, currentMeter: null, meterUnit: null };
+  const plan = (csv: string) => planAssetImport(parseCsv(`Name,Asset tag,Status\n${csv}`), [...existingAssets, mill]).rows;
+  expect(plan("Milling machine,as-7,")[0]).toMatchObject({ action: "update", id: "a5" }); // however it's typed
+  expect(plan("Milling machine,md-ho-1,")[0]).toMatchObject({ action: "update", id: "a5" }); // a file from before the new tags
+  expect(plan("Lathe,AS-0099,")[0]).toMatchObject({ action: "skip" }); // a number the app hasn't given
+  expect(plan("Lathe,,")[0]).toMatchObject({ action: "create" });
+  // Another tag is another machine, even with the same name: nothing of this one is changed or removed.
+  expect(plan("Mill,OTHER-2,")[0]).toMatchObject({ action: "create", data: { tag: "OTHER-2" } });
+  expect(plan("Mill,OTHER-2,removed")[0]).toMatchObject({ action: "create" });
+  expect(plan("Mill,AS-0007,\nMill,MD-HO-1,")[1]).toMatchObject({ action: "skip" }); // the same machine twice
+  const pm = planTaskImport(parseCsv("Asset,Asset tag,Schedule,Every,Unit,First due\nAnything,MD-HO-1,Oil,1,month,2027-01-04"), [mill], []);
+  expect(pm.rows[0]).toMatchObject({ action: "create", data: { assetId: "a5" } });
 });
